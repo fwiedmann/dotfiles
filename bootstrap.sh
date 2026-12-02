@@ -20,3 +20,10 @@ cp -R pi/agent/themes/. "$HOME/.pi/agent/themes/"
 cp -R pi/agent/skills/. "$HOME/.pi/agent/skills/"
 cp -R pi/agent/extensions/. "$HOME/.pi/agent/extensions/"
 cp -R pi/agent/agents/ "$HOME/.pi/agent/agents/"
+
+# Claude Code: shares the pi skills. code-review is skipped because a work-provided
+# skill of that name already lives in ~/.claude/skills. Other local skills and agents are left alone.
+mkdir -p "$HOME/.claude/skills" "$HOME/.claude/agents"
+cp claude/CLAUDE.md "$HOME/.claude/CLAUDE.md"
+cp -R claude/agents/. "$HOME/.claude/agents/"
+rsync -a --exclude 'code-review/' --exclude '.DS_Store' pi/agent/skills/ "$HOME/.claude/skills/"
