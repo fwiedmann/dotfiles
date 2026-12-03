@@ -3,10 +3,6 @@
 ## General
 
 - Use the 'ask_user_question' tool whenever you ask the user anything
-- Once at the start of the session, check whether the session's working directory is inside
-a Git repository. If it is not, ask the user to initialize a repository there without
-configuring any remote (including `origin`). Wait for their response before making changes.
-Do not repeat this check on later turns.
 - For changes in a Git repository, work in a Git worktree based on the original checkout's
 current branch unless the user specifies another ref. Create the worktree under the OS temp
 directory (`$TMPDIR` when set, otherwise `/tmp`), inside a `pi-agent-worktrees/`
