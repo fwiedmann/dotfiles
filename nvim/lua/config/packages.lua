@@ -3,9 +3,7 @@ local github = function(repository)
 end
 
 vim.pack.add({
-  github("dracula/vim"),
   github("projekt0n/github-nvim-theme"),
-  github("f-person/auto-dark-mode.nvim"),
   github("nvim-lua/plenary.nvim"),
   github("nvim-telescope/telescope.nvim"),
   github("kdheepak/lazygit.nvim"),
