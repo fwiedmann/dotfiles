@@ -18,7 +18,7 @@ and Lua language servers.
 - `init.lua`: load order
 - `lua/config/options.lua`: editor defaults
 - `lua/config/packages.lua`: native `vim.pack` plugin list
-- `lua/config/theme.lua`: Dracula theme
+- `lua/config/theme.lua`: GitHub Dark Default (matches Rex Merino Dark), Alucard in light mode
 - `lua/config/keymaps.lua`: general keymaps
 - `lua/config/autocmds.lua`: built-in editor automation
 - `lua/config/navigation.lua`: nvim-tree, Telescope, and file icons

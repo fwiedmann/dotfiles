@@ -2,10 +2,11 @@ local function set_cursor_highlight(foreground, background)
   vim.api.nvim_set_hl(0, "Cursor", { fg = foreground, bg = background })
 end
 
+-- Matches Rex's Merino Dark theme, which uses the GitHub Dark Default palette.
 local function set_dark_mode()
   vim.opt.background = "dark"
-  vim.cmd.colorscheme("dracula")
-  set_cursor_highlight("#000000", "#ffffff")
+  vim.cmd.colorscheme("github_dark_default")
+  set_cursor_highlight("#eff8ff", "#2f81f7")
 end
 
 local function set_light_mode()
