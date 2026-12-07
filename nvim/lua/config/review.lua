@@ -271,6 +271,7 @@ function M.approve(force)
 end
 
 require("diffview").setup({
+  enhanced_diff_hl = true,
   hooks = {
     diff_buf_win_enter = function(bufnr)
       vim.schedule(function()
