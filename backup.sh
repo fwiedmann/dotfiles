@@ -9,6 +9,10 @@ rm -rf nvim
 mkdir -p nvim
 rsync -a --exclude '.cursor' --exclude '.DS_Store' "$HOME/.config/nvim/" nvim/
 
+mkdir -p bin rex
+cp "$HOME/.local/bin/review-open" bin/review-open
+cp "$HOME/.config/rex/init.lua" rex/init.lua
+
 mkdir -p ghostty/themes
 if [ -f "$HOME/.config/ghostty/config" ]; then
   cp "$HOME/.config/ghostty/config" ghostty/config

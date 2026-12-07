@@ -26,6 +26,20 @@ Claude Code reuses the pi skills in `pi/agent/skills/`; there is no separate cop
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
 `backup.sh` copies `CLAUDE.md` and the tracked agents back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
 
+## Rex and agent reviews
+
+`rex/init.lua` is the [Rex](https://www.superlogical.com/rex) config. It adds the **Review Agent Branch** action.
+
+Agents work in worktree branches and merge only after you review them (`review-gate` skill):
+
+1. The agent commits, records the review context in the branch's git config (`reviewBase`, `reviewAgent`), and runs `bin/review-open`.
+   You can also run the Rex action yourself; it asks which agent worktree when there are several.
+2. A Rex tab `Review: <branch>` opens Neovim with diffview against the merge base.
+3. Comment with `<leader>rc` and send with `<leader>rs` (`:ReviewSend`). The agent gets one line pointing at a Markdown file with the comments, and the tab stays open for more rounds.
+4. `:ReviewApprove` tells the agent to merge and closes the tab.
+
+`bootstrap.sh` installs `review-open` to `~/.local/bin` and the config to `~/.config/rex/`.
+
 ## Neovim
 
 See [nvim/README.md](./nvim/README.md).

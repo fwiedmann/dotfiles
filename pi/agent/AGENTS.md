@@ -7,9 +7,10 @@
 current branch unless the user specifies another ref. Create the worktree under the OS temp
 directory (`$TMPDIR` when set, otherwise `/tmp`), inside a `pi-agent-worktrees/`
 subdirectory. Make changes on a dedicated branch and commit them locally. When finished,
-merge that branch into the branch checked out in the original checkout, then remove the
-dedicated worktree. Do not push. If the merge cannot complete safely, leave the worktree
-intact and ask the user how to proceed.
+pass the `review-gate` skill: the user reviews the branch, and you merge only after
+"Review approved for <branch>". Then merge that branch into the branch checked out in the
+original checkout, remove the dedicated worktree and delete the branch. Do not push. If the
+merge cannot complete safely, leave the worktree intact and ask the user how to proceed.
 
 ## Write permission and approval
 

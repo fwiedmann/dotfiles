@@ -15,6 +15,7 @@ vim.pack.add({
   github("neovim/nvim-lspconfig"),
   github("nvim-treesitter/nvim-treesitter"),
   github("iamcco/markdown-preview.nvim"),
+  github("sindrets/diffview.nvim"),
 }, { confirm = false })
 
 vim.g.mkdp_filetypes = { "markdown" }

@@ -7,6 +7,10 @@ cp -r nvim $HOME/.config/
 
 cp ./.fwiedmann.omp.json $HOME/
 
+mkdir -p "$HOME/.local/bin" "$HOME/.config/rex"
+cp bin/review-open "$HOME/.local/bin/review-open"
+cp rex/init.lua "$HOME/.config/rex/init.lua"
+
 mkdir -p "$HOME/.config/ghostty/themes"
 cp ghostty/config "$HOME/.config/ghostty/config"
 cp -R ghostty/themes/. "$HOME/.config/ghostty/themes/"

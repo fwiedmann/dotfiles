@@ -24,6 +24,7 @@ and Lua language servers.
 - `lua/config/navigation.lua`: nvim-tree, Telescope, and file icons
 - `lua/config/treesitter.lua`: parser list and highlighting
 - `lua/config/lsp.lua`: Mason, LSP, completion, and formatting
+- `lua/config/review.lua`: diffview and review comments sent to an agent's Rex pane (see the top-level README)
 - `markdown-preview.nvim`: Markdown preview in a browser
 
 ## Keymaps
@@ -44,6 +45,10 @@ and Lua language servers.
 | `<leader>ld` | Line diagnostics |
 | `<leader>lf` | Format buffer |
 | `<leader>lr` | Rename symbol |
+| `<leader>rc` | Review: comment on line or visual range |
+| `<leader>rd` | Review: delete the unsent comment on this line |
+| `<leader>rl` | Review: list comments in quickfix |
+| `<leader>rs` | Review: send unsent comments to the agent |
 
 The leader key is Space. Native LSP completion confirms the selected item with
 `Ctrl-Y`.

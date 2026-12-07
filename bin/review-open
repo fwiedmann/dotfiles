@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Open (or focus) a Rex tab that reviews an agent's worktree branch in Neovim with diffview.
+#
+# Usage:
+#   review-open [DIR]   review the branch checked out in DIR (default: current directory)
+#   review-open --list  print reviewable agent worktrees as: path<TAB>branch<TAB>base
+#
+# The branch's git config supplies the context, set by the agent when it creates the worktree:
+#   branch.<name>.reviewBase   branch to diff against (default: main)
+#   branch.<name>.reviewAgent  Rex block of the agent that receives the comments (default: $REX_BLOCK)
+set -euo pipefail
+
+# Rex actions run this with a minimal environment.
+PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+log() { printf 'review-open: %s\n' "$*" >&2; }
+die() {
+	log "$*"
+	exit 1
+}
+
+# find_rex: print the path of the rex CLI.
+find_rex() {
+	local mac_rex='/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex'
+	if command -v rex >/dev/null 2>&1; then
+		command -v rex
+	elif [[ -x "$mac_rex" ]]; then
+		printf '%s\n' "$mac_rex"
+	else
+		die "rex CLI not found"
+	fi
+}
+
+# list_worktrees: print agent worktrees that carry review config.
+list_worktrees() {
+	local root="${TMPDIR:-/tmp}"
+	local dir branch base
+	for dir in "${root%/}"/*-agent-worktrees/*/; do
+		[[ -d "$dir" ]] || continue
+		dir="${dir%/}"
+		branch=$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null) || continue
+		base=$(git -C "$dir" config "branch.$branch.reviewBase" 2>/dev/null) || continue
+		printf '%s\t%s\t%s\n' "$dir" "$branch" "$base"
+	done
+}
+
+# window_id_by_label <rex> <session> <label>: print the ID of the session's window with that label.
+window_id_by_label() {
+	local rex="$1" session="$2" label="$3"
+	"$rex" window ls -s "$session" --json --short=false |
+		python3 -I -c '
+import json, sys
+label = sys.argv[1]
+for w in json.load(sys.stdin).get("windows", []):
+    if w.get("label") == label:
+        print(w["window_id"])
+        break
+' "$label"
+}
+
+open_review() {
+	local dir="$1"
+	local top branch base merge_base agent rex label window
+
+	top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || die "$dir is not a Git worktree"
+	branch=$(git -C "$top" symbolic-ref --quiet --short HEAD) || die "$top has a detached HEAD"
+	base=$(git -C "$top" config "branch.$branch.reviewBase" || echo main)
+	merge_base=$(git -C "$top" merge-base "$base" HEAD) || die "no merge base between $base and $branch"
+	agent=$(git -C "$top" config "branch.$branch.reviewAgent" || echo "${REX_BLOCK:-}")
+	[[ -n "$agent" ]] || die "no agent block: set branch.$branch.reviewAgent or REX_BLOCK"
+
+	rex=$(find_rex)
+	label="Review: $branch"
+	window=$(window_id_by_label "$rex" "$agent" "$label")
+	if [[ -n "$window" ]]; then
+		"$rex" focus -s "$agent" "$window" >/dev/null
+		log "focused existing tab '$label'"
+		return
+	fi
+
+	"$rex" window new -s "$agent" "$label" -c "$top" \
+		--env "REVIEW_AGENT_BLOCK=$agent" \
+		--env "REVIEW_BRANCH=$branch" \
+		--env "REVIEW_BASE=$merge_base" \
+		-- nvim -c "DiffviewOpen $merge_base" >/dev/null
+	log "opened tab '$label' ($branch against $base at ${merge_base:0:7})"
+}
+
+main() {
+	case "${1:-}" in
+	--list) list_worktrees ;;
+	-h | --help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) open_review "${1:-$PWD}" ;;
+	esac
+}
+
+main "$@"
