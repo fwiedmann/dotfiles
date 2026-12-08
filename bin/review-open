@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Open (or focus) a Rex tab that reviews an agent's worktree branch in Neovim with diffview.
+# Open a Rex tab that reviews an agent's worktree branch in Neovim with diffview.
 #
 # Usage:
-#   review-open [DIR]   review the branch checked out in DIR (default: current directory)
-#   review-open --list  print reviewable agent worktrees as: path<TAB>branch<TAB>base
+#   review-open [--focus] [DIR]  review the branch checked out in DIR (default: current directory)
+#   review-open --list           print reviewable agent worktrees as: path<TAB>branch<TAB>base
+#
+# Without --focus the tab opens in the background, marked unread; Neovim reports a blocked status,
+# which Rex shows on the tab and as a notification. Marking unread needs Remote Control in Rex's
+# settings (General); without it, only the status shows.
 #
 # The branch's git config supplies the context, set by the agent when it creates the worktree:
 #   branch.<name>.reviewBase   branch to diff against (default: main)
@@ -58,8 +62,16 @@ for w in json.load(sys.stdin).get("windows", []):
 ' "$label"
 }
 
+# mark_unread <rex> <session> <window>: mark a tab unread in the Rex app; warn when the app refuses.
+mark_unread() {
+	local rex="$1" session="$2" window="$3"
+	if ! "$rex" do -s "$session" client.tab.unread "window_id=$window" unread=true >/dev/null 2>&1; then
+		log "could not mark the tab unread; turn on Remote Control in Rex Settings > General"
+	fi
+}
+
 open_review() {
-	local dir="$1"
+	local focus="$1" dir="$2"
 	local top branch base merge_base agent rex label window
 
 	top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || die "$dir is not a Git worktree"
@@ -73,25 +85,43 @@ open_review() {
 	label="Review: $branch"
 	window=$(window_id_by_label "$rex" "$agent" "$label")
 	if [[ -n "$window" ]]; then
-		"$rex" focus -s "$agent" "$window" >/dev/null
-		log "focused existing tab '$label'"
+		if [[ "$focus" == true ]]; then
+			"$rex" focus -s "$agent" "$window" >/dev/null
+			log "focused existing tab '$label'"
+		else
+			mark_unread "$rex" "$agent" "$window"
+			log "tab '$label' is already open"
+		fi
 		return
 	fi
 
-	"$rex" window new -s "$agent" "$label" -c "$top" \
+	window=$("$rex" window new -s "$agent" "$label" -c "$top" --focus="$focus" --json \
 		--env "REVIEW_AGENT_BLOCK=$agent" \
 		--env "REVIEW_BRANCH=$branch" \
 		--env "REVIEW_BASE=$merge_base" \
-		-- nvim -c "DiffviewOpen $merge_base" >/dev/null
+		-- nvim -c "DiffviewOpen $merge_base" |
+		python3 -I -c 'import json, sys; print(json.load(sys.stdin)["window_id"])')
+	[[ "$focus" == true ]] || mark_unread "$rex" "$agent" "$window"
 	log "opened tab '$label' ($branch against $base at ${merge_base:0:7})"
 }
 
 main() {
+	local focus=false
 	case "${1:-}" in
-	--list) list_worktrees ;;
-	-h | --help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
-	*) open_review "${1:-$PWD}" ;;
+	--list)
+		list_worktrees
+		return
+		;;
+	-h | --help)
+		sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+		return
+		;;
+	--focus)
+		focus=true
+		shift
+		;;
 	esac
+	open_review "$focus" "${1:-$PWD}"
 }
 
 main "$@"

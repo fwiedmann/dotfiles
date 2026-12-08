@@ -36,7 +36,7 @@ rex.action{
       if path == nil then return end
     end
 
-    local opened, open_err = rex.exec({ review_open, path }, { timeout = 20 })
+    local opened, open_err = rex.exec({ review_open, "--focus", path }, { timeout = 20 })
     if opened == nil then error(open_err, 0) end
     if not opened.ok then error(opened.stderr, 0) end
     return { output = opened.stderr }

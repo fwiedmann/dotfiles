@@ -290,6 +290,40 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
   end,
 })
 
+-- report_status(state, msg): report a program status to Rex (OSC 7501), which shows it on the tab and,
+-- when Rex is in the background, as a notification. state "clear" removes it.
+local function report_status(state, msg)
+  local fields = "state=" .. state
+  if state ~= "clear" then
+    fields = fields .. ":app=review"
+  end
+  if state == "blocked" then
+    fields = fields .. ":kind=question"
+  end
+  if msg then
+    fields = fields .. ":msg=" .. vim.base64.encode(msg)
+  end
+  vim.api.nvim_ui_send("\27]7501;" .. fields .. "\27\\")
+end
+
+-- In a tab opened by review-open: ask for attention until the user first focuses the tab.
+if vim.env.REVIEW_AGENT_BLOCK then
+  vim.api.nvim_create_autocmd("UIEnter", {
+    group = group,
+    once = true,
+    callback = function()
+      report_status("blocked", "Review ready: " .. (vim.env.REVIEW_BRANCH or "agent branch"))
+      vim.api.nvim_create_autocmd("FocusGained", {
+        group = group,
+        once = true,
+        callback = function()
+          report_status("clear")
+        end,
+      })
+    end,
+  })
+end
+
 -- review-open starts Neovim before the Rex tab has its final size; diffview keeps the first split widths.
 vim.api.nvim_create_autocmd("VimResized", {
   group = group,
