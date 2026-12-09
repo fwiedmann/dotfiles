@@ -27,7 +27,8 @@ cp -R pi/agent/agents/ "$HOME/.pi/agent/agents/"
 
 # Claude Code: shares the pi skills. code-review is skipped because a work-provided
 # skill of that name already lives in ~/.claude/skills. Other local skills and agents are left alone.
-mkdir -p "$HOME/.claude/skills" "$HOME/.claude/agents"
+mkdir -p "$HOME/.claude/skills" "$HOME/.claude/agents" "$HOME/.claude/hooks"
 cp claude/CLAUDE.md "$HOME/.claude/CLAUDE.md"
 cp -R claude/agents/. "$HOME/.claude/agents/"
+cp -R claude/hooks/. "$HOME/.claude/hooks/"
 rsync -a --exclude 'code-review/' --exclude '.DS_Store' pi/agent/skills/ "$HOME/.claude/skills/"

@@ -24,7 +24,9 @@ Sessions, `auth.json`, and `npm/node_modules` remain under `~/.pi/agent` and are
 
 Claude Code reuses the pi skills in `pi/agent/skills/`; there is no separate copy. `bootstrap.sh` syncs them into `~/.claude/skills/`, skipping `code-review`, since a work-provided skill already uses that name.
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
-`backup.sh` copies `CLAUDE.md` and the tracked agents back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
+`claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: `gh pr create` must open a draft, and `gh pr ready` needs the self-review marker from the `create-pr` skill, so `/simplify` and `/code-review` run before a PR is ready.
+Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.
+`backup.sh` copies `CLAUDE.md` and the tracked agents and hooks back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
 
 ## Rex and agent reviews
 
