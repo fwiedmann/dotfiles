@@ -334,6 +334,26 @@ vim.api.nvim_create_autocmd("VimResized", {
   end,
 })
 
+-- diffview refreshes its file list when the git index changes, but Neovim only rereads changed files
+-- on focus. Poll so an agent's commits show up in an open review tab, even while it is in the background.
+vim.uv.new_timer():start(
+  1000,
+  1000,
+  vim.schedule_wrap(function()
+    if require("diffview.lib").get_current_view() then
+      vim.cmd("silent! checktime")
+    end
+  end)
+)
+
+-- A reload drops the comment marks; draw them again.
+vim.api.nvim_create_autocmd("FileChangedShellPost", {
+  group = group,
+  callback = function(event)
+    M.render(event.buf)
+  end,
+})
+
 vim.api.nvim_create_user_command("ReviewComment", function(opts)
   M.comment(opts.line1, opts.line2)
 end, { range = true, desc = "Comment on the current line or range" })
