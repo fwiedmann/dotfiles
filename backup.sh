@@ -34,6 +34,6 @@ cp -R "$HOME/.pi/agent/agents/" pi/agent/agents/
 # Claude Code: skills are sourced from pi/agent/skills, so only CLAUDE.md and our agents are copied back.
 mkdir -p claude/agents
 cp "$HOME/.claude/CLAUDE.md" claude/CLAUDE.md
-for f in claude/agents/*.md claude/hooks/*; do
+for f in claude/agents/*.md claude/hooks/* claude/statusline-command.sh; do
   cp "$HOME/.claude/${f#claude/}" "$f"
 done

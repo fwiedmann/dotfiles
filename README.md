@@ -26,7 +26,9 @@ Claude Code reuses the pi skills in `pi/agent/skills/`; there is no separate cop
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
 `claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: `gh pr create` must open a draft, and `gh pr ready` needs the self-review marker from the `create-pr` skill, so `/simplify` and `/code-review` run before a PR is ready.
 Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.
-`backup.sh` copies `CLAUDE.md` and the tracked agents and hooks back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
+`claude/statusline-command.sh` is the status line: folder and git branch (`*` when dirty), model, context used, and 5h/7d rate limits. It needs `jq`.
+Register it in `~/.claude/settings.json` with `"statusLine": {"type": "command", "command": "bash ~/.claude/statusline-command.sh"}`.
+`backup.sh` copies `CLAUDE.md`, the status line script and the tracked agents and hooks back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
 
 ## Rex and agent reviews
 
