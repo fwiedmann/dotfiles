@@ -1,3 +1,5 @@
+tap "anomalyco/tap"
+
 # CLI
 brew "agent-browser"
 brew "azure-cli"
@@ -29,6 +31,7 @@ brew "ripgrep"
 # Casks
 cask "eurkey"
 cask "ghostty"
+cask "anomalyco/tap/hex"
 cask "visual-studio-code"
 cask "vorssaint"
 cask "zed"

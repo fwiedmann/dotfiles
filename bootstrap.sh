@@ -33,3 +33,8 @@ cp -R claude/agents/. "$HOME/.claude/agents/"
 cp -R claude/hooks/. "$HOME/.claude/hooks/"
 cp claude/statusline-command.sh "$HOME/.claude/statusline-command.sh"
 rsync -a --exclude 'code-review/' --exclude '.DS_Store' pi/agent/skills/ "$HOME/.claude/skills/"
+
+# Hex MCP server (read-only access to meetings Hex recorded). Needs the hex cask from the Brewfile.
+if command -v claude >/dev/null && command -v hex >/dev/null && ! claude mcp get hex >/dev/null 2>&1; then
+  claude mcp add --scope user hex -- hex mcp
+fi
