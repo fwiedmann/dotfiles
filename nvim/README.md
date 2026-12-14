@@ -40,7 +40,11 @@ and Lua language servers.
 | `<leader>bc` | Close the current buffer |
 | `gd` | Go to definition |
 | `gr` | Find references |
-| `K` | Show hover information |
+| `gI` | Go to implementation |
+| `gy` | Go to type definition |
+| `gD` | TypeScript/JavaScript: go to source definition (skips `.d.ts`) |
+| `K` | Show hover information (press again to enter the window) |
+| `<C-s>` (insert) | Show signature help (also opens on `(` and `,`) |
 | `<leader>la` | Code action |
 | `<leader>ld` | Line diagnostics |
 | `<leader>lf` | Format buffer |
@@ -51,7 +55,7 @@ and Lua language servers.
 | `<leader>rs` | Review: send unsent comments to the agent |
 
 The leader key is Space. Native LSP completion confirms the selected item with
-`Ctrl-Y`.
+`Ctrl-Y` and shows the item's documentation in a popup next to the menu.
 
 ## Maintenance
 
