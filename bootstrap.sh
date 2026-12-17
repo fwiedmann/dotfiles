@@ -38,3 +38,10 @@ rsync -a --exclude 'code-review/' --exclude '.DS_Store' pi/agent/skills/ "$HOME/
 if command -v claude >/dev/null && command -v hex >/dev/null && ! claude mcp get hex >/dev/null 2>&1; then
   claude mcp add --scope user hex -- hex mcp
 fi
+
+# Obsidian MCP server (mcpvault). Reads and writes the vault folder directly, so Obsidian need not run.
+# Pinned so a new release does not run unreviewed. Needs node@24 from the Brewfile.
+OBSIDIAN_VAULT="$HOME/Documents/Felix Obsidian Vault"
+if command -v claude >/dev/null && command -v npx >/dev/null && [ -d "$OBSIDIAN_VAULT" ] && ! claude mcp get obsidian >/dev/null 2>&1; then
+  claude mcp add --scope user obsidian -- npx -y @bitbonsai/mcpvault@0.19.1 "$OBSIDIAN_VAULT"
+fi
