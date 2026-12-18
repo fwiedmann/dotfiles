@@ -23,6 +23,7 @@ Sessions, `auth.json`, and `npm/node_modules` remain under `~/.pi/agent` and are
 ## Claude Code
 
 Claude Code reuses the pi skills in `pi/agent/skills/`; there is no separate copy. `bootstrap.sh` syncs them into `~/.claude/skills/`, skipping `code-review`, since a work-provided skill already uses that name.
+`bootstrap.sh` also installs the Archify skills (`archify`, `archify-pr`) with the `skills` CLI when they are missing. The `walkthrough-reviewer` HTML format draws its diagrams with them.
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
 `claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: `gh pr create` must open a draft, and `gh pr ready` needs the self-review marker from the `create-pr` skill, so `/simplify` and `/code-review` run before a PR is ready.
 Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.

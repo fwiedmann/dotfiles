@@ -34,6 +34,12 @@ cp -R claude/hooks/. "$HOME/.claude/hooks/"
 cp claude/statusline-command.sh "$HOME/.claude/statusline-command.sh"
 rsync -a --exclude 'code-review/' --exclude '.DS_Store' pi/agent/skills/ "$HOME/.claude/skills/"
 
+# Archify skills (diagrams for the walkthrough-reviewer HTML format). Installed with the official
+# skills CLI, not tracked here (500+ files). Unpinned: installs the current release; tested with 3.3.5.
+if command -v npx >/dev/null && [ ! -d "$HOME/.claude/skills/archify" ]; then
+  npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent claude-code --global --copy --yes
+fi
+
 # Hex MCP server (read-only access to meetings Hex recorded). Needs the hex cask from the Brewfile.
 if command -v claude >/dev/null && command -v hex >/dev/null && ! claude mcp get hex >/dev/null 2>&1; then
   claude mcp add --scope user hex -- hex mcp
