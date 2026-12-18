@@ -1,16 +1,17 @@
 # Format - HTML
-- What: A single HTML file that can be easily shared with other people
-- Filename pattern: 'review-walkthrough-<short name that represents the change>-<creation-date>'
+- What: A folder that can be easily shared with other people: `index.html` holds the report, and `diagrams/` holds one interactive Archify viewer page per diagram
+- Filename pattern: 'review-walkthrough-<short name that represents the change>-<creation-date>' for the folder
 - Style:
     - Use a linear, minimalistic design with dark and light themes. Respect the system preference by default
     - Code snippets should have a theme applied for better reading
 - Diagrams: Build them with Archify (the `archify` and `archify-pr` skills in `~/.claude/skills/`):
     - Pick the view type and author each view as Archify describes in `~/.claude/skills/archify-pr/references/pr-workflow.md`, sections 2 and 3: one diagram with both sides of the change, elements marked `added`, `modified` or `removed`, plus one hop of unchanged neighbours
-    - Work in a fresh `mktemp -d` folder. Validate each view with `node ~/.claude/skills/archify/bin/archify.mjs finalize <type> <view.json> <view.html> --repo-root <repo> --quality showcase --json` and fix every diagnostic it reports
-    - Export it with `node ~/.claude/skills/archify/bin/archify.mjs export-svg <type> <view.json> <dir>/<view> --theme both --json`, which writes `<view>-light.svg` and `<view>-dark.svg`
-    - Embed both SVGs in the report as base64 `<img src="data:image/svg+xml;base64,...">` tags, so their ids and styles cannot clash, and show the one that matches the active theme. The report stays a single file
+    - Give each repository-backed view `meta.repository` with the canonical HTTPS URL (`https://github.com/<owner>/<repo>.git`), not the SSH origin: Archify rejects SSH URLs for source links. Set `meta.feedback_links: false`, so the embedded viewer shows no Archify footer
+    - Work in a fresh `mktemp -d` folder. Validate each view with `node ~/.claude/skills/archify/bin/archify.mjs finalize <type> <view.json> <view.html> --repo-root <repo> --quality showcase --json` and fix every diagnostic it reports. The finalized `<view>.html` is the interactive viewer
+    - Copy each finalized viewer to `diagrams/<view>.html` in the report folder. Show it in the report with `<iframe src="diagrams/<view>.html">` at full width, sized so the diagram fits without inner scrolling, and add an "Open full size" link to the same file under it
+    - Before you embed a view, look at it: export it with `node ~/.claude/skills/archify/bin/archify.mjs export-svg <type> <view.json> <dir>/<view> --theme both --repo-root <repo> --json` and render the SVG to an image (for example `qlmanage -t -s 1600 -o <dir> <svg>`). Rearrange a view whose routes cross or wrap around and finalize it again
     - Never run `archify pr attach` or anything else that writes to the PR or MR. The walkthrough stays local
-    - If `~/.claude/skills/archify/bin/archify.mjs` is missing, tell the user and draw the diagrams as inline svg instead
+    - If `~/.claude/skills/archify/bin/archify.mjs` is missing, tell the user and draw the diagrams as inline svg instead. The report is then a single HTML file
 - Quiz:
     - Should be at the end
     - The user should be able to check and answer
