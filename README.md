@@ -23,9 +23,10 @@ Sessions, `auth.json`, and `npm/node_modules` remain under `~/.pi/agent` and are
 ## Claude Code
 
 Claude Code reuses the pi skills in `pi/agent/skills/`; there is no separate copy. `bootstrap.sh` syncs them into `~/.claude/skills/`, skipping `code-review`, since a work-provided skill already uses that name.
+`claude/skills/` holds the Claude-only skills, which pi does not get: `create-pr` (local review, then a ready PR, then the cubic loop). `bootstrap.sh` copies them to `~/.claude/skills/`, and `backup.sh` copies them back.
 `bootstrap.sh` also installs the Archify skills (`archify`, `archify-pr`) with the `skills` CLI when they are missing. The `walkthrough-reviewer` HTML format draws its diagrams with them.
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
-`claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: `gh pr create` must open a draft, and `gh pr ready` needs the self-review marker from the `create-pr` skill, so `/simplify` and `/code-review` run before a PR is ready.
+`claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: a ready (non-draft) `gh pr create` needs the self-review marker that the `create-pr` skill's `mark-reviewed.sh` writes for the local HEAD, and `gh pr ready` needs it for the PR head. So the Neovim review, `/simplify` and `/code-review` run locally before a PR is ready, and the PR opens ready with the review evidence in its body.
 Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.
 `claude/statusline-command.sh` is the status line: folder and git branch (`*` when dirty), model, context used, and 5h/7d rate limits. It needs `jq`.
 Register it in `~/.claude/settings.json` with `"statusLine": {"type": "command", "command": "bash ~/.claude/statusline-command.sh"}`.
@@ -34,7 +35,7 @@ Its model choices live in `claude/rules/pstack-models.md`, which `bootstrap.sh` 
 `bootstrap.sh` registers the [Hex](https://github.com/anomalyco/hex) MCP server (`hex mcp`) in the user scope when `hex` is installed and the server is missing. It serves the meetings Hex recorded on this machine, read-only.
 `bootstrap.sh` also registers the [mcpvault](https://github.com/bitbonsai/mcpvault) Obsidian MCP server (`obsidian`, pinned to 0.19.1, run with `npx`) on `~/Documents/Felix Obsidian Vault` when the vault exists and the server is missing.
 It reads and writes the vault folder directly, so Obsidian need not run and no plugin is needed. To upgrade, change the version in `bootstrap.sh`, then run `claude mcp remove obsidian -s user` and the bootstrap again.
-`backup.sh` copies `CLAUDE.md`, the status line script and the tracked agents, hooks and rules back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
+`backup.sh` copies `CLAUDE.md`, the status line script and the tracked agents, hooks and rules back from `~/.claude`. Edit shared skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes. Edit Claude-only skills under `~/.claude/skills`.
 
 ## Rex and agent reviews
 

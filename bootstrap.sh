@@ -34,6 +34,8 @@ cp -R claude/hooks/. "$HOME/.claude/hooks/"
 cp -R claude/rules/. "$HOME/.claude/rules/"
 cp claude/statusline-command.sh "$HOME/.claude/statusline-command.sh"
 rsync -a --exclude 'code-review/' --exclude '.DS_Store' pi/agent/skills/ "$HOME/.claude/skills/"
+# Claude-only skills (not shared with pi), such as create-pr, which pr-draft-gate.sh depends on.
+rsync -a --exclude '.DS_Store' claude/skills/ "$HOME/.claude/skills/"
 
 # Archify skills (diagrams for the walkthrough-reviewer HTML format). Installed with the official
 # skills CLI, not tracked here (500+ files). Unpinned: installs the current release; tested with 3.3.5.

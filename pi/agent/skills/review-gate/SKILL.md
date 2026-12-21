@@ -48,4 +48,5 @@ The flow needs Rex: `REX_BLOCK` set and `review-open` on `PATH`. Without them, s
    git -C <worktree> status --porcelain # must print nothing
    ```
    If either check fails, or the line has no `at <sha>`, do not merge. Tell the user what differs and ask for a new review (`review-open <worktree>`).
-2. Merge exactly `<sha>` into the original checkout's branch, remove the worktree and delete the branch, per the Git workflow in your instructions. Deleting the branch also drops its review config. Only you merge and clean up; the review tab closes itself.
+2. **Branch headed for a PR** (the task ends in a pull request, or the review was opened from the `create-pr` skill): approval means *ready for code review*. Do not merge. Continue with `create-pr` step 4 on this worktree branch, then open the PR from it. The worktree stays until the PR is merged or the user says to remove it.
+3. **Otherwise**, merge exactly `<sha>` into the original checkout's branch, remove the worktree and delete the branch, per the Git workflow in your instructions. Deleting the branch also drops its review config. Only you merge and clean up; the review tab closes itself.

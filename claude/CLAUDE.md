@@ -11,6 +11,13 @@ pass the `review-gate` skill: the user reviews the branch, and you merge only af
 "Review approved for <branch>". Then merge that branch into the branch checked out in the
 original checkout, remove the dedicated worktree and delete the branch. Do not push. If the
 merge cannot complete safely, leave the worktree intact and ask the user how to proceed.
+Exception: when the task ends in a pull request, follow the `create-pr` skill instead of the
+merge. The approval then means "ready for code review": run `/code-review` locally, push the
+worktree branch and open a ready (not draft) PR from it with the review evidence in its body.
+My "Review approved" line plus a READY `/code-review` verdict on the same head approve exactly
+two remote writes: pushing that worktree branch (no force push) and `gh pr create` for it. A task
+that skipped the Neovim review as trivial still needs my approval before pushing. Later pushes in
+the cubic loop of that PR are covered too; anything else still needs `permission-review`.
 
 ## Write permission and approval
 

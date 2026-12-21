@@ -31,9 +31,14 @@ cp -R "$HOME/.pi/agent/skills/." pi/agent/skills/
 cp -R "$HOME/.pi/agent/extensions/." pi/agent/extensions/
 cp -R "$HOME/.pi/agent/agents/" pi/agent/agents/
 
-# Claude Code: skills are sourced from pi/agent/skills, so only CLAUDE.md and our agents are copied back.
+# Claude Code: shared skills are sourced from pi/agent/skills; CLAUDE.md, our agents, hooks, rules and the
+# Claude-only skills in claude/skills are copied back.
 mkdir -p claude/agents
 cp "$HOME/.claude/CLAUDE.md" claude/CLAUDE.md
 for f in claude/agents/*.md claude/hooks/* claude/rules/*.md claude/statusline-command.sh; do
   cp "$HOME/.claude/${f#claude/}" "$f"
+done
+# Claude-only skills: only the ones already tracked under claude/skills.
+for d in claude/skills/*/; do
+  rsync -a --exclude '.DS_Store' "$HOME/.claude/skills/$(basename "$d")/" "$d"
 done
