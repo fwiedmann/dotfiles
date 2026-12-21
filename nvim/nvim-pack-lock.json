@@ -1,7 +1,7 @@
 {
   "plugins": {
     "agent-review.nvim": {
-      "rev": "0936aa765c8e6a1bd4151f329d91a9dcfffdaa22",
+      "rev": "ca4decfc66c3c32310bab523771176559f436360",
       "src": "git@github.com:fwiedmann/agent-review.nvim"
     },
     "bufferline.nvim": {
