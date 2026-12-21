@@ -20,6 +20,10 @@ vim.wait(200)
 check("the empty startup tab closed when the diff opened", vim.wait(2000, function()
   return #vim.api.nvim_list_tabpages() == 1
 end, 20), #vim.api.nvim_list_tabpages())
+local empty_listed = vim.tbl_filter(function(b)
+  return vim.bo[b].buflisted and vim.api.nvim_buf_get_name(b) == "" and vim.bo[b].buftype == ""
+end, vim.api.nvim_list_bufs())
+check("its empty buffer is gone (the buffer line lists no [No Name])", #empty_listed == 0, empty_listed)
 local session = store.session()
 local data = store.load(session)
 check("legacy JSON migrated (4 comments, round 2)", #data.comments == 4 and data.round == 2, { #data.comments, data.round })

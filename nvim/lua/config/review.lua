@@ -54,7 +54,8 @@ agent_review.setup({
 local group = vim.api.nvim_create_augroup("review_rex", { clear = true })
 
 -- codediff opens each diff in a new tab page. Close tab pages that hold only an empty, unnamed,
--- unchanged buffer, such as the one Neovim starts with under `nvim -c "CodeDiff ..."`.
+-- unchanged buffer, such as the one Neovim starts with under `nvim -c "CodeDiff ..."`, and wipe that
+-- buffer so the buffer line does not list it.
 local function is_empty_tab(tabpage)
   local wins = vim.api.nvim_tabpage_list_wins(tabpage)
   if #wins ~= 1 then
@@ -76,7 +77,11 @@ vim.api.nvim_create_autocmd("User", {
     vim.schedule(function()
       for _, tabpage in ipairs(vim.api.nvim_list_tabpages()) do
         if tabpage ~= diff_tab and #vim.api.nvim_list_tabpages() > 1 and is_empty_tab(tabpage) then
+          local buf = vim.api.nvim_win_get_buf(vim.api.nvim_tabpage_list_wins(tabpage)[1])
           vim.cmd(vim.api.nvim_tabpage_get_number(tabpage) .. "tabclose")
+          if vim.api.nvim_buf_is_valid(buf) and #vim.fn.win_findbuf(buf) == 0 then
+            vim.api.nvim_buf_delete(buf, {})
+          end
         end
       end
     end)
