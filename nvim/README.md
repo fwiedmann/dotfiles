@@ -1,11 +1,12 @@
 # Neovim configuration
 
-Small Neovim 0.12 configuration built around native APIs and ten plugins.
+Small Neovim 0.12 configuration built around native APIs and a few plugins.
 
 ## Requirements
 
 - Neovim 0.12.5
 - Git and ripgrep
+- agent-review.nvim checked out at `~/git/github.com/fwiedmann/agent-review.nvim` (not published yet; without it the review commands are missing)
 - `tree-sitter-cli` 0.26.1 or newer
 - A Nerd Font selected in the terminal, for file icons
 - Java, Go, and Node.js for the configured language servers
@@ -24,7 +25,8 @@ and Lua language servers.
 - `lua/config/navigation.lua`: nvim-tree, Telescope, and file icons
 - `lua/config/treesitter.lua`: parser list and highlighting
 - `lua/config/lsp.lua`: Mason, LSP, completion, and formatting
-- `lua/config/review.lua`: diffview and review comments sent to an agent's Rex pane (see the top-level README)
+- `lua/config/review.lua`: diffview and agent-review.nvim setup, review keymaps and Rex tab status (see the top-level README)
+- `lua/config/review_rex.lua`: delivers review rounds and approvals to the agent's Rex pane
 - `markdown-preview.nvim`: Markdown preview in a browser
 
 ## Keymaps
@@ -50,9 +52,12 @@ and Lua language servers.
 | `<leader>lf` | Format buffer |
 | `<leader>lr` | Rename symbol |
 | `<leader>rc` | Review: comment on line or visual range |
-| `<leader>rd` | Review: delete the unsent comment on this line |
+| `<leader>rd` | Review: delete the draft comment on this line |
 | `<leader>rl` | Review: list comments in quickfix |
-| `<leader>rs` | Review: send unsent comments to the agent |
+| `<leader>rg` | Review: jump to a comment on its side of the diff |
+| `<leader>rs` | Review: send draft comments to the agent |
+| `<leader>rx` | Review: export draft comments to Markdown (nothing is sent) |
+| `:ReviewApprove` | Review: approve the reviewed commit (command only, no mapping) |
 
 The leader key is Space. Native LSP completion confirms the selected item with
 `Ctrl-Y` and shows the item's documentation in a popup next to the menu.

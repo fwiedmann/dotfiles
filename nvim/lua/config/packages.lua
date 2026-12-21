@@ -18,6 +18,13 @@ vim.pack.add({
   github("sindrets/diffview.nvim"),
 }, { confirm = false })
 
+-- agent-review.nvim is not published yet: load it from its local checkout. When it is, add it to the
+-- list above instead.
+local agent_review = vim.fn.expand("~/git/github.com/fwiedmann/agent-review.nvim")
+if vim.uv.fs_stat(agent_review) then
+  vim.opt.runtimepath:append(agent_review)
+end
+
 vim.g.mkdp_filetypes = { "markdown" }
 vim.cmd.packadd("markdown-preview.nvim")
 

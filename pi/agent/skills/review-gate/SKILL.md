@@ -11,7 +11,7 @@ The flow needs Rex: `REX_BLOCK` set and `review-open` on `PATH`. Without them, s
 
 ## Ready for review
 
-1. Commit every change in the worktree. The review diff hides untracked files, so uncommitted new files stay invisible.
+1. Commit every change in the worktree. The review diff hides untracked files, so uncommitted new files stay invisible, and approval is refused while the worktree is dirty.
 2. Check the branch carries its review context; set what is missing:
    ```sh
    git config branch.<branch>.reviewBase <branch the worktree was created from>
@@ -26,6 +26,12 @@ The flow needs Rex: `REX_BLOCK` set and `review-open` on `PATH`. Without them, s
 2. Handle every comment: change the code, or answer it when it is a question. Commit the changes in the worktree.
 3. Reply with one line per comment number: what changed, or the answer. The review tab stays open; the user refreshes diffview with `R` in its file panel.
 
-## "Review approved for <branch> (<worktree>)"
+## "Review approved for <branch> (<worktree>) at <sha>"
 
-Merge the branch into the original checkout's branch, remove the worktree and delete the branch, per the Git workflow in your instructions. Deleting the branch also drops its review config.
+1. Immediately before merging, check that the approval still matches the branch:
+   ```sh
+   git -C <worktree> rev-parse HEAD     # must print <sha>
+   git -C <worktree> status --porcelain # must print nothing
+   ```
+   If either check fails, or the line has no `at <sha>`, do not merge. Tell the user what differs and ask for a new review (`review-open <worktree>`).
+2. Merge exactly `<sha>` into the original checkout's branch, remove the worktree and delete the branch, per the Git workflow in your instructions. Deleting the branch also drops its review config. Only you merge and clean up; the review tab closes itself.
