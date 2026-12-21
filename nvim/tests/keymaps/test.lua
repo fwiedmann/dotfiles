@@ -1,0 +1,144 @@
+-- Run by run.sh inside Neovim with this config. Checks the which-key and navigation keys, using
+-- in-process fake language servers with chosen capabilities.
+local results = {}
+local function check(name, ok, detail)
+  table.insert(results, (ok and "ok   " or "FAIL ") .. name .. (ok and "" or (" :: " .. vim.inspect(detail))))
+end
+local function buf_map(buf, mode, lhs)
+  for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
+    if m.lhs == lhs:gsub("<leader>", " ") then
+      return m
+    end
+  end
+end
+local function global_map(mode, lhs)
+  local m = vim.fn.maparg(lhs, mode, false, true)
+  return (m.lhs and m.buffer == 0) and m or nil
+end
+
+-- A fake server: answers initialize with the given capabilities and nothing else.
+local function fake_server(name, capabilities)
+  return function()
+    return {
+      request = function(method, _, callback)
+        if method == "initialize" then
+          callback(nil, { capabilities = capabilities })
+        else
+          callback(nil, nil)
+        end
+        return true, 1
+      end,
+      notify = function() return true end,
+      is_closing = function() return false end,
+      terminate = function() end,
+    }
+  end
+end
+
+-- Global keys
+for _, k in ipairs({ "<leader>?", "<leader>k", "<leader>fh", "<leader>fd", "<leader>ff", "<leader>fg", "<leader>fb", "<leader>lg" }) do
+  local m = global_map("n", k)
+  check(k .. " mapped with a description", m and m.desc and m.desc ~= "", m)
+end
+check("Space fh is Telescope help tags", (global_map("n", "<leader>fh") or {}).desc:find("help") ~= nil)
+check("Space ? searches keymaps", (global_map("n", "<leader>?") or {}).desc:find("keymaps") ~= nil)
+check("Visual Space rc kept", global_map("x", "<leader>rc") ~= nil)
+for _, k in ipairs({ "rc", "rd", "rl", "rs", "rx", "ri", "rf", "rv", "ru", "re", "rr", "ro" }) do
+  check("Space " .. k .. " mapped", global_map("n", "<leader>" .. k) ~= nil)
+end
+check("ReviewApprove has no key", not vim.fn.execute("nmap"):find("ReviewApprove"))
+
+-- Native LSP defaults are not global any more (they would show, and fail, without a server)
+for _, k in ipairs({ "grr", "grn", "gri", "grt", "gO" }) do
+  check("no global " .. k, global_map("n", k) == nil)
+end
+check("no global gra", global_map("n", "gra") == nil and global_map("x", "gra") == nil)
+
+-- A buffer without a language server
+vim.cmd("enew")
+local plain = vim.api.nvim_get_current_buf()
+check("plain buffer: no gd/gr/grr/K mapping", not (buf_map(plain, "n", "gd") or buf_map(plain, "n", "gr") or buf_map(plain, "n", "grr") or buf_map(plain, "n", "K")))
+
+-- One server with definition, references, hover, symbols; a second with implementation and references
+local dir = vim.fn.tempname()
+vim.fn.mkdir(dir, "p")
+vim.cmd("edit " .. dir .. "/main.txt") -- no real server attaches to text
+local buf = vim.api.nvim_get_current_buf()
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "const a = 1", "a" })
+vim.lsp.start({
+  name = "fake_a",
+  cmd = fake_server("fake_a", {
+    definitionProvider = true,
+    referencesProvider = true,
+    hoverProvider = true,
+    documentSymbolProvider = true,
+    workspaceSymbolProvider = true,
+    renameProvider = true,
+  }),
+  root_dir = dir,
+}, { bufnr = buf })
+vim.wait(2000, function() return #vim.lsp.get_clients({ bufnr = buf }) == 1 end)
+vim.wait(100)
+check("gd mapped", buf_map(buf, "n", "gd") ~= nil)
+check("K is hover", (buf_map(buf, "n", "K") or {}).desc == "Hover documentation")
+check("grr is Find usages / references", (buf_map(buf, "n", "grr") or {}).desc == "Find usages / references")
+check("Space fu is Find usages / references", (buf_map(buf, "n", "<leader>fu") or {}).desc == "Find usages / references")
+check("Space fs, Space fS mapped", buf_map(buf, "n", "<leader>fs") ~= nil and buf_map(buf, "n", "<leader>fS") ~= nil)
+check("grn and Space lr mapped (rename)", buf_map(buf, "n", "grn") ~= nil and buf_map(buf, "n", "<leader>lr") ~= nil)
+check("no plain gr mapping (gr stays a prefix)", buf_map(buf, "n", "gr") == nil)
+check("no nowait on gr*", not vim.iter(vim.api.nvim_buf_get_keymap(buf, "n")):any(function(m) return m.lhs:sub(1, 2) == "gr" and m.nowait == 1 end))
+check("unsupported: no gI / gri / Space li / gra", not (buf_map(buf, "n", "gI") or buf_map(buf, "n", "gri") or buf_map(buf, "n", "<leader>li") or buf_map(buf, "n", "gra")))
+check("gD only for ts_ls", buf_map(buf, "n", "gD") == nil)
+
+local refs_before = vim.fn.maparg("grr", "n", false, true).callback
+vim.lsp.start({
+  name = "fake_b",
+  cmd = fake_server("fake_b", { implementationProvider = true, referencesProvider = true, callHierarchyProvider = true }),
+  root_dir = dir,
+}, { bufnr = buf })
+vim.wait(2000, function() return #vim.lsp.get_clients({ bufnr = buf }) == 2 end)
+vim.wait(100)
+check("second server adds gI and gri", buf_map(buf, "n", "gI") ~= nil and buf_map(buf, "n", "gri") ~= nil)
+check("second server adds Space li / lo", buf_map(buf, "n", "<leader>li") ~= nil and buf_map(buf, "n", "<leader>lo") ~= nil)
+check("grr not registered twice", vim.fn.maparg("grr", "n", false, true).callback == refs_before)
+local count = 0
+for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+  if m.desc == "Find usages / references" then count = count + 1 end
+end
+check("one grr and one Space fu", count == 2, count)
+
+-- Typing the keys runs the action
+local called = {}
+local tb = require("telescope.builtin")
+tb.lsp_references = function(opts) called.refs = opts end
+tb.lsp_incoming_calls = function() called.incoming = true end
+vim.api.nvim_feedkeys(vim.keycode("grr"), "xt", false)
+check("typing grr opens references without the declaration", called.refs and called.refs.include_declaration == false, called)
+called.refs = nil
+vim.api.nvim_feedkeys(vim.keycode("<Space>fu"), "xt", false)
+check("typing Space fu opens references", called.refs ~= nil, called)
+vim.api.nvim_feedkeys(vim.keycode("<Space>li"), "xt", false)
+check("typing Space li opens incoming calls", called.incoming == true, called)
+
+-- Diffview: g? stays Diffview's help, historical side gets no LSP keys
+local repo = vim.fn.tempname()
+vim.fn.mkdir(repo, "p")
+vim.system({ "sh", "-c", "cd " .. repo .. " && git init -q -b main && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base && printf 'a\\n' > f.lua && git add f.lua && git -c user.email=t@t -c user.name=t commit -qm one && printf 'b\\n' > f.lua" }):wait()
+vim.cmd("cd " .. repo)
+vim.cmd("DiffviewOpen HEAD~1 -C" .. repo)
+vim.wait(5000, function()
+  local v = require("diffview.lib").get_current_view()
+  return v and v.cur_entry and v.cur_layout:is_files_loaded()
+end, 20)
+local view = require("diffview.lib").get_current_view()
+check("Diffview file panel keeps g?", buf_map(view.panel.bufid, "n", "g?") ~= nil)
+for _, w in ipairs(view.cur_layout.windows) do
+  local b = w.file.bufnr
+  if w.file.symbol == "a" then
+    check("historical side: no LSP keys", not (buf_map(b, "n", "gd") or buf_map(b, "n", "grr")) and #vim.lsp.get_clients({ bufnr = b }) == 0)
+  end
+  check("diff side " .. w.file.symbol .. " keeps g?", buf_map(b, "n", "g?") ~= nil)
+end
+
+vim.fn.writefile(results, vim.env.RESULTS)
+vim.cmd("qa!")

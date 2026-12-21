@@ -20,51 +20,73 @@ and Lua language servers.
 - `lua/config/options.lua`: editor defaults
 - `lua/config/packages.lua`: native `vim.pack` plugin list
 - `lua/config/theme.lua`: GitHub Dark Default (matches Rex Merino Dark)
+- `lua/config/which-key.lua`: which-key groups and `Space k`
 - `lua/config/keymaps.lua`: general keymaps
 - `lua/config/autocmds.lua`: built-in editor automation
 - `lua/config/navigation.lua`: nvim-tree, Telescope, and file icons
 - `lua/config/treesitter.lua`: parser list and highlighting
-- `lua/config/lsp.lua`: Mason, LSP, completion, and formatting
+- `lua/config/lsp.lua`: Mason, LSP, completion, formatting, and the language keymaps
 - `lua/config/review.lua`: diffview and agent-review.nvim setup, review keymaps and Rex tab status (see the top-level README)
 - `lua/config/review_rex.lua`: delivers review rounds and approvals to the agent's Rex pane
 - `markdown-preview.nvim`: Markdown preview in a browser
 
 ## Keymaps
 
+The leader key is Space. Pause after any prefix (Space, `Space f`, `g`, `gr`, ...) and which-key
+lists what follows. `Space ?` searches all keymaps by description, so typing "usages" finds
+`grr`; `Space k` shows only this buffer's keys.
+
+> **Changed:** `gr` is no longer "Find references". It used to be a buffer-local `nowait` mapping
+> that swallowed Neovim's longer `gr*` keys. `gr` is now a prefix: use **`grr`** (or `Space fu`)
+> for usages. `gra`, `gri`, `grn` and `grt` keep their native meaning.
+
+**Find and discover**
+
 | Key | Action |
 | --- | --- |
-| `<leader>n` | Toggle file tree |
-| `<leader>ff` | Find files |
-| `<leader>fg` | Search text |
-| `<leader>fb` | Find buffers |
-| `<S-h>` / `<S-l>` | Previous / next buffer |
-| `<leader>bp` | Pick a buffer from the buffer line |
-| `<leader>bc` | Close the current buffer |
-| `gd` | Go to definition |
-| `gr` | Find references |
-| `gI` | Go to implementation |
-| `gy` | Go to type definition |
-| `gD` | TypeScript/JavaScript: go to source definition (skips `.d.ts`) |
-| `K` | Show hover information (press again to enter the window) |
-| `<C-s>` (insert) | Show signature help (also opens on `(` and `,`) |
-| `<leader>la` | Code action |
-| `<leader>ld` | Line diagnostics |
-| `<leader>lf` | Format buffer |
-| `<leader>lr` | Rename symbol |
-| `<leader>rc` | Review: comment on line or visual range (opens a floating Markdown editor: `:w` saves, `q` cancels, `gs` inserts a suggestion) |
-| `<leader>rd` | Review: delete the draft comment on this line |
-| `<leader>rl` | Review: list comments in quickfix |
-| `<leader>re` | Review: edit the draft comment on this line (floating editor) |
-| `<leader>rg` | Review: jump to a comment on its side of the diff |
-| `<leader>rs` | Review: send draft comments to the agent |
-| `<leader>rx` | Review: export draft comments to Markdown (nothing is sent) |
-| `<leader>ri` / `<leader>rf` | Review: changes since the last round / full review |
-| `<leader>rv` / `<leader>ru` | Review: toggle file viewed / next unviewed file |
-| `<leader>rr` / `<leader>ro` | Review: resolve / reopen the thread on this line |
-| `:ReviewApprove` | Review: approve the reviewed commit (command only, no mapping) |
+| `Space ?` | Search keymaps by description |
+| `Space k` | Keymaps of this buffer (which-key) |
+| `Space ff` / `Space fg` / `Space fb` | Find files / search text / find buffers |
+| `Space fh` | Help tags: native motions, commands and options |
+| `Space fd` | Diagnostics |
+| `Space n` | Toggle file tree |
+| `Space lg` | LazyGit |
+| `S-h` / `S-l`, `Space bp`, `Space bc` | Previous / next buffer, pick, close |
 
-The leader key is Space. Native LSP completion confirms the selected item with
-`Ctrl-Y` and shows the item's documentation in a popup next to the menu.
+**Code navigation** (buffers with a language server; each key only when the server supports it)
+
+| Key | Action |
+| --- | --- |
+| `gd` / `gI` / `gy` | Definition / implementation / type definition |
+| `gD` | TypeScript/JavaScript: source definition (skips `.d.ts`) |
+| `K` | Hover (press again to enter the window) |
+| `grr`, `Space fu` | Find usages / references (Telescope, with preview) |
+| `Space fs` / `Space fS` | Symbols in this file / in the workspace |
+| `Space li` / `Space lo` | Incoming calls (callers) / outgoing calls |
+| `gra` or `Space la`, `grn` or `Space lr` | Code action, rename |
+| `gri`, `grt`, `grx`, `gO` | Implementation, type definition, code lens, outline (native names) |
+| `Space ld` / `Space lf` | Line diagnostics / format buffer |
+| `Ctrl-o` / `Ctrl-i` | Jump back / forward, e.g. back to the diff after following a reference |
+| `Ctrl-s` (insert) | Signature help (also opens on `(` and `,`) |
+
+In a buffer without a language server, such as a historical revision in Diffview, none of these
+are mapped, so which-key shows no LSP actions there. `g?` stays Diffview's help.
+
+**Review** (see the top-level README)
+
+| Key | Action |
+| --- | --- |
+| `Space rc` | Comment on the line or visual range (floating editor: `:w` saves, `q` cancels, `gs` inserts a suggestion) |
+| `Space re` / `Space rd` | Edit / delete the draft comment on this line |
+| `Space rl` / `Space rg` | List comments in quickfix / jump to a comment |
+| `Space rs` / `Space rx` | Send drafts to the agent / export them to Markdown |
+| `Space ri` / `Space rf` | Changes since the last round / full review |
+| `Space rv` / `Space ru` | Toggle file viewed / next unviewed file |
+| `Space rr` / `Space ro` | Resolve / reopen the thread on this line |
+| `:ReviewApprove` | Approve the reviewed commit (command only, no key) |
+
+Native LSP completion confirms the selected item with `Ctrl-Y` and shows the item's documentation
+in a popup next to the menu.
 
 ## Tests
 
@@ -73,12 +95,17 @@ fake `rex` in a disposable repository: legacy state migration, failed, uncertain
 sends, the round message format, reply import, stale and dirty approval refusal, the approval
 message with its SHA, and the automatic quit. Nothing reaches Rex or a real branch.
 
+`tests/keymaps/run.sh` checks the keys above headless with fake language servers: capability
+gating, one registration per key when two servers attach, typed keys reaching Telescope, no LSP
+keys in plain or historical Diffview buffers, and Diffview's `g?`.
+
 ## Maintenance
 
 - Review and update plugins with `:packupdate`, then write the review buffer.
 - Update Treesitter parsers with `:TSUpdate`.
 - Inspect or change language-server packages with `:Mason`.
-- Check the setup with `:checkhealth vim.lsp mason nvim-treesitter`.
+- Check the setup with `:checkhealth vim.lsp mason nvim-treesitter which-key`.
+- `:verbose nmap gr` shows which file set each `gr*` key.
 
 To add a plugin, add its repository to `packages.lua`. To remove one, remove
 its entry, restart, then run `:packdel <name>`.

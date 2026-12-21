@@ -77,6 +77,111 @@ local function go_to_source_definition(client, buffer)
   end)
 end
 
+-- Neovim's default LSP keys (grn, gra, grr, gri, grt, grx, gO) are global, so they would show up,
+-- and fail, in buffers without a language server, such as Diffview's historical revisions. They are
+-- recreated per buffer below, for the methods the attached server supports.
+for _, default in ipairs({
+  { "n", "grn" },
+  { { "n", "x" }, "gra" },
+  { "n", "grr" },
+  { "n", "gri" },
+  { "n", "grt" },
+  { "n", "grx" },
+  { "n", "gO" },
+}) do
+  pcall(vim.keymap.del, default[1], default[2])
+end
+
+-- Telescope pickers, looked up when the key is pressed.
+local function picker(name, opts)
+  return function()
+    require("telescope.builtin")[name](opts)
+  end
+end
+
+---Language actions for an LSP-attached buffer. method: required server capability (nil: always);
+---client: only for that server.
+local function lsp_actions(buffer, client)
+  return {
+    { keys = { "gd" }, method = "textDocument/definition", desc = "Go to definition", run = vim.lsp.buf.definition },
+    { keys = { "K" }, method = "textDocument/hover", desc = "Hover documentation", run = vim.lsp.buf.hover },
+    {
+      keys = { "gI", "gri" },
+      method = "textDocument/implementation",
+      desc = "Go to implementation",
+      run = vim.lsp.buf.implementation,
+    },
+    {
+      keys = { "gy", "grt" },
+      method = "textDocument/typeDefinition",
+      desc = "Go to type definition",
+      run = vim.lsp.buf.type_definition,
+    },
+    {
+      keys = { "gD" },
+      client = "ts_ls",
+      desc = "Go to source definition (skips .d.ts)",
+      run = function()
+        go_to_source_definition(client, buffer)
+      end,
+    },
+    {
+      keys = { "grr", "<leader>fu" },
+      method = "textDocument/references",
+      desc = "Find usages / references",
+      run = picker("lsp_references", { include_declaration = false }),
+    },
+    {
+      keys = { "<leader>fs" },
+      method = "textDocument/documentSymbol",
+      desc = "Find symbols in this file",
+      run = picker("lsp_document_symbols"),
+    },
+    {
+      keys = { "gO" },
+      method = "textDocument/documentSymbol",
+      desc = "Outline of this file (location list)",
+      run = vim.lsp.buf.document_symbol,
+    },
+    {
+      keys = { "<leader>fS" },
+      method = "workspace/symbol",
+      desc = "Find symbols in the workspace",
+      run = picker("lsp_dynamic_workspace_symbols"),
+    },
+    {
+      keys = { "<leader>li" },
+      method = "textDocument/prepareCallHierarchy",
+      desc = "Incoming calls (callers)",
+      run = picker("lsp_incoming_calls"),
+    },
+    {
+      keys = { "<leader>lo" },
+      method = "textDocument/prepareCallHierarchy",
+      desc = "Outgoing calls (callees)",
+      run = picker("lsp_outgoing_calls"),
+    },
+    {
+      keys = { "<leader>la", "gra" },
+      mode = { "n", "x" },
+      method = "textDocument/codeAction",
+      desc = "Code action",
+      run = vim.lsp.buf.code_action,
+    },
+    { keys = { "<leader>lr", "grn" }, method = "textDocument/rename", desc = "Rename symbol", run = vim.lsp.buf.rename },
+    { keys = { "grx" }, method = "textDocument/codeLens", desc = "Run code lens", run = vim.lsp.codelens.run },
+    { keys = { "<leader>ld" }, desc = "Line diagnostics", run = vim.diagnostic.open_float },
+    {
+      keys = { "<leader>lf" },
+      method = "textDocument/formatting",
+      desc = "Format buffer",
+      run = function()
+        format(buffer)
+      end,
+    },
+  }
+end
+
 vim.api.nvim_create_autocmd("LspAttach", {
   group = attach_group,
   callback = function(event)
@@ -100,25 +205,26 @@ vim.api.nvim_create_autocmd("LspAttach", {
       })
     end
 
-    local map = function(keys, action, description)
-      vim.keymap.set("n", keys, action, { buffer = buffer, desc = description, nowait = true })
+    -- Each action once, with all its keys. Registered only when this client supports the method,
+    -- and only once per buffer and key when several servers attach.
+    local mapped = vim.b[buffer].lsp_mapped_keys or {}
+    for _, action in ipairs(lsp_actions(buffer, client)) do
+      local supported = action.method == nil or client:supports_method(action.method)
+      local only = action.client == nil or action.client == client.name
+      if supported and only then
+        for _, keys in ipairs(action.keys) do
+          local mode = action.mode or "n"
+          local id = (type(mode) == "table" and table.concat(mode) or mode) .. keys
+          if not mapped[id] then
+            vim.keymap.set(mode, keys, function()
+              action.run()
+            end, { buffer = buffer, desc = action.desc })
+            mapped[id] = true
+          end
+        end
+      end
     end
-
-    map("gd", vim.lsp.buf.definition, "Go to definition")
-    map("gr", vim.lsp.buf.references, "Find references")
-    map("gI", vim.lsp.buf.implementation, "Go to implementation")
-    map("gy", vim.lsp.buf.type_definition, "Go to type definition")
-    if client.name == "ts_ls" then
-      map("gD", function()
-        go_to_source_definition(client, buffer)
-      end, "Go to source definition")
-    end
-    map("<leader>la", vim.lsp.buf.code_action, "Code action")
-    map("<leader>ld", vim.diagnostic.open_float, "Line diagnostics")
-    map("<leader>lf", function()
-      format(buffer)
-    end, "Format buffer")
-    map("<leader>lr", vim.lsp.buf.rename, "Rename symbol")
+    vim.b[buffer].lsp_mapped_keys = mapped
 
     vim.api.nvim_clear_autocmds({ group = format_group, buffer = buffer })
     vim.api.nvim_create_autocmd("BufWritePre", {
