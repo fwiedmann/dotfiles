@@ -1,0 +1,3 @@
+#!/bin/sh
+printf '%s\n' "$*" >> "$FAKE_REX_LOG"
+if [ -n "$FAKE_REX_FAIL" ] && printf '%s' "$1" | grep -qx -- "$FAKE_REX_FAIL"; then echo "fake rex: $1 failed" >&2; exit 1; fi

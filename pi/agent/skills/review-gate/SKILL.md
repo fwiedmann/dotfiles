@@ -20,11 +20,25 @@ The flow needs Rex: `REX_BLOCK` set and `review-open` on `PATH`. Without them, s
 3. Run `review-open <worktree>`. It opens the tab `Review: <branch>`, or focuses it when it is already open.
 4. Tell the user the review is open, with a short summary of the changes, and stop. The branch is unmerged until approval.
 
-## "Review round N for <branch> (<worktree>): address the comments in <file>"
+## "Review round N for <branch> (<worktree>): address the comments in <file>; write the reply JSON to <reply file>"
 
-1. Read the file. Each numbered comment is anchored to `path:line`; `[base]` marks a line of the base revision.
+1. Read the file. Each numbered comment is anchored to `path:line`; `[base]` marks a line of the base revision, `(outdated)` a comment whose code moved or disappeared. A ```` ```suggestion ```` block is code the reviewer proposes.
 2. Handle every comment: change the code, or answer it when it is a question. Commit the changes in the worktree.
-3. Reply with one line per comment number: what changed, or the answer. The review tab stays open; the user refreshes diffview with `R` in its file panel.
+3. Write the reply file (the path is in the message and under "Replies" in the file). The review tab imports it:
+   ```json
+   {
+     "version": 1,
+     "session": "<the 'Review session' ID from the file>",
+     "replies": [
+       { "id": "round<N>-comment<number>", "comment": <number>, "round": <N>, "author": "agent",
+         "status": "addressed", "body": "What changed.", "fix": "<commit SHA>" },
+       { "id": "round<N>-comment<number>", "comment": <number>, "round": <N>, "author": "agent",
+         "status": "answered", "body": "The answer." }
+     ]
+   }
+   ```
+   One reply per comment number. `addressed` when you changed code (with the commit in `fix`), `answered` otherwise. Never mark anything resolved; only the user resolves.
+4. Also reply in the pane with one line per comment number: what changed, or the answer. The review tab stays open; the user sees only the new commits with `:ReviewSinceLast` (`<leader>ri`).
 
 ## "Review approved for <branch> (<worktree>) at <sha>"
 

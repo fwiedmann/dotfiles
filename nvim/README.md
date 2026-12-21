@@ -51,16 +51,27 @@ and Lua language servers.
 | `<leader>ld` | Line diagnostics |
 | `<leader>lf` | Format buffer |
 | `<leader>lr` | Rename symbol |
-| `<leader>rc` | Review: comment on line or visual range |
+| `<leader>rc` | Review: comment on line or visual range (opens a floating Markdown editor: `:w` saves, `q` cancels, `gs` inserts a suggestion) |
 | `<leader>rd` | Review: delete the draft comment on this line |
 | `<leader>rl` | Review: list comments in quickfix |
+| `<leader>re` | Review: edit the draft comment on this line (floating editor) |
 | `<leader>rg` | Review: jump to a comment on its side of the diff |
 | `<leader>rs` | Review: send draft comments to the agent |
 | `<leader>rx` | Review: export draft comments to Markdown (nothing is sent) |
+| `<leader>ri` / `<leader>rf` | Review: changes since the last round / full review |
+| `<leader>rv` / `<leader>ru` | Review: toggle file viewed / next unviewed file |
+| `<leader>rr` / `<leader>ro` | Review: resolve / reopen the thread on this line |
 | `:ReviewApprove` | Review: approve the reviewed commit (command only, no mapping) |
 
 The leader key is Space. Native LSP completion confirms the selected item with
 `Ctrl-Y` and shows the item's documentation in a popup next to the menu.
+
+## Tests
+
+`tests/review-rex/run.sh [agent-review.nvim checkout]` runs the review setup headless against a
+fake `rex` in a disposable repository: legacy state migration, failed, uncertain and successful
+sends, the round message format, reply import, stale and dirty approval refusal, the approval
+message with its SHA, and the automatic quit. Nothing reaches Rex or a real branch.
 
 ## Maintenance
 

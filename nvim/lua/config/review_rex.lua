@@ -40,18 +40,22 @@ local function to_agent(root, branch, message)
   return true
 end
 
+---The round message. The skill matches its prefix "Review round N for <branch> (<worktree>): address the
+---comments in <file>"; the reply path follows, and the agent's JSON there is imported by the plugin.
+---@param round agent_review.Round
+function M.round_message(round)
+  return ("Review round %d for %s (%s): address the comments in %s; write the reply JSON to %s"):format(
+    round.number,
+    round.branch,
+    round.root,
+    round.markdown_path,
+    round.reply_path
+  )
+end
+
 ---@param round agent_review.Round
 function M.on_send(round)
-  return to_agent(
-    round.root,
-    round.branch,
-    ("Review round %d for %s (%s): address the comments in %s"):format(
-      round.number,
-      round.branch,
-      round.root,
-      round.markdown_path
-    )
-  )
+  return to_agent(round.root, round.branch, M.round_message(round))
 end
 
 ---@param approval agent_review.Approval
