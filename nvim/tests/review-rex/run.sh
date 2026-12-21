@@ -3,12 +3,13 @@
 # against a fake `rex` CLI in a disposable repository. Nothing reaches Rex or any real branch.
 #
 # Usage: nvim/tests/review-rex/run.sh [PLUGIN_DIR]
-#   PLUGIN_DIR  agent-review.nvim checkout to test (default: the one packages.lua loads)
+#   PLUGIN_DIR  agent-review.nvim checkout to test (default: the copy vim.pack installed)
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 nvim_dir=$(cd "$here/../.." && pwd)
-plugin=${1:-$HOME/git/github.com/fwiedmann/agent-review.nvim}
+plugin=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/core/opt/agent-review.nvim}
+[[ -d "$plugin" ]] || { echo "no agent-review.nvim at $plugin; start nvim once or pass a checkout" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

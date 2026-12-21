@@ -8,7 +8,7 @@ require("diffview").setup({ enhanced_diff_hl = true })
 
 local ok, agent_review = pcall(require, "agent_review")
 if not ok then
-  vim.notify("review: agent-review.nvim not found (see packages.lua)", vim.log.levels.WARN)
+  vim.notify("review: agent-review.nvim is not installed (packages.lua; needs SSH access to GitHub)", vim.log.levels.WARN)
   return
 end
 

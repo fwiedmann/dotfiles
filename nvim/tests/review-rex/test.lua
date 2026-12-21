@@ -5,7 +5,7 @@ local function rexlog() return vim.fn.filereadable(log) == 1 and vim.fn.readfile
 local function out() vim.fn.writefile(results, vim.env.RESULTS) end
 local msgs = {}; local notify = vim.notify; vim.notify = function(m, l) table.insert(msgs, m) end
 local store = require("agent_review.store")
-check("plugin loaded from local checkout", vim.fn.exists(":ReviewExport") == 2)
+check("plugin loaded", vim.fn.exists(":ReviewExport") == 2)
 check("Space rx mapped", vim.fn.maparg(" rx", "n"):match("ReviewExport") ~= nil, vim.fn.maparg(" rx", "n"))
 check("Visual Space rc mapped", vim.fn.maparg(" rc", "x"):match("ReviewComment") ~= nil)
 check("ReviewApprove not mapped", vim.fn.maparg(" ra", "n") == "")

@@ -1,5 +1,9 @@
 {
   "plugins": {
+    "agent-review.nvim": {
+      "rev": "88da9b1ac7b6e13962451d0c873d0f773afbacef",
+      "src": "git@github.com:fwiedmann/agent-review.nvim"
+    },
     "bufferline.nvim": {
       "rev": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3",
       "src": "https://github.com/akinsho/bufferline.nvim"

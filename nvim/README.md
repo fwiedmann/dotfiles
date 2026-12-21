@@ -6,7 +6,7 @@ Small Neovim 0.12 configuration built around native APIs and a few plugins.
 
 - Neovim 0.12.5
 - Git and ripgrep
-- agent-review.nvim checked out at `~/git/github.com/fwiedmann/agent-review.nvim` (not published yet; without it the review commands are missing)
+- SSH access to the private `fwiedmann/agent-review.nvim` repository, which `vim.pack` clones on first start
 - `tree-sitter-cli` 0.26.1 or newer
 - A Nerd Font selected in the terminal, for file icons
 - Java, Go, and Node.js for the configured language servers
@@ -68,7 +68,7 @@ The leader key is Space. Native LSP completion confirms the selected item with
 
 ## Tests
 
-`tests/review-rex/run.sh [agent-review.nvim checkout]` runs the review setup headless against a
+`tests/review-rex/run.sh [agent-review.nvim checkout]` (default: the copy `vim.pack` installed) runs the review setup headless against a
 fake `rex` in a disposable repository: legacy state migration, failed, uncertain and successful
 sends, the round message format, reply import, stale and dirty approval refusal, the approval
 message with its SHA, and the automatic quit. Nothing reaches Rex or a real branch.
