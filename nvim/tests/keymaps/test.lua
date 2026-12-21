@@ -143,5 +143,8 @@ check("discard keys are off in the diff", buf_map(view.modified.bufnr, "n", "<le
 check("explorer restore (X) is off", buf_map(view.explorer.bufnr, "n", "X") == nil)
 check("Space b stays Buffers in the diff", buf_map(view.modified.bufnr, "n", "<leader>b") == nil)
 
+-- the explorer has room for the review progress
+check("explorer is 50 columns wide", vim.api.nvim_win_get_width(view.explorer.winid) == 50, vim.api.nvim_win_get_width(view.explorer.winid))
+
 vim.fn.writefile(results, vim.env.RESULTS)
 vim.cmd("qa!")

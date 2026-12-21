@@ -10,6 +10,7 @@ local ok, agent_review = pcall(require, "agent_review")
 -- explorer toggles move off Space b (Buffers).
 require("codediff").setup({
   explorer = {
+    width = 50, -- room for the review progress in the winbar
     formatters = ok and { file = require("agent_review.codediff").file_formatter } or nil,
   },
   keymaps = {
@@ -51,6 +52,36 @@ agent_review.setup({
 })
 
 local group = vim.api.nvim_create_augroup("review_rex", { clear = true })
+
+-- codediff opens each diff in a new tab page. Close tab pages that hold only an empty, unnamed,
+-- unchanged buffer, such as the one Neovim starts with under `nvim -c "CodeDiff ..."`.
+local function is_empty_tab(tabpage)
+  local wins = vim.api.nvim_tabpage_list_wins(tabpage)
+  if #wins ~= 1 then
+    return false
+  end
+  local buf = vim.api.nvim_win_get_buf(wins[1])
+  return vim.api.nvim_buf_get_name(buf) == ""
+    and vim.bo[buf].buftype == ""
+    and not vim.bo[buf].modified
+    and vim.api.nvim_buf_line_count(buf) == 1
+    and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
+end
+
+vim.api.nvim_create_autocmd("User", {
+  group = group,
+  pattern = "CodeDiffOpen",
+  callback = function(event)
+    local diff_tab = event.data and event.data.tabpage
+    vim.schedule(function()
+      for _, tabpage in ipairs(vim.api.nvim_list_tabpages()) do
+        if tabpage ~= diff_tab and #vim.api.nvim_list_tabpages() > 1 and is_empty_tab(tabpage) then
+          vim.cmd(vim.api.nvim_tabpage_get_number(tabpage) .. "tabclose")
+        end
+      end
+    end)
+  end,
+})
 
 -- report_status(state, msg): report a program status to Rex (OSC 7501), which shows it on the tab and,
 -- when Rex is in the background, as a notification. state "clear" removes it.

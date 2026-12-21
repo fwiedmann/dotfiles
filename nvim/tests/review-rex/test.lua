@@ -17,6 +17,9 @@ vim.wait(5000, function()
     and vim.api.nvim_win_get_buf(m.winid) == m.bufnr
 end, 20)
 vim.wait(200)
+check("the empty startup tab closed when the diff opened", vim.wait(2000, function()
+  return #vim.api.nvim_list_tabpages() == 1
+end, 20), #vim.api.nvim_list_tabpages())
 local session = store.session()
 local data = store.load(session)
 check("legacy JSON migrated (4 comments, round 2)", #data.comments == 4 and data.round == 2, { #data.comments, data.round })
