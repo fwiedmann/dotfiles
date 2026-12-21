@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Open a Rex tab that reviews an agent's worktree branch in Neovim with diffview.
+# Open a Rex tab that reviews an agent's worktree branch in Neovim with codediff.
 #
 # Usage:
 #   review-open [--focus] [DIR]  review the branch checked out in DIR (default: current directory)
@@ -99,7 +99,7 @@ open_review() {
 		--env "REVIEW_AGENT_BLOCK=$agent" \
 		--env "REVIEW_BRANCH=$branch" \
 		--env "REVIEW_BASE=$merge_base" \
-		-- nvim -c "DiffviewOpen $merge_base" |
+		-- nvim -c "CodeDiff $merge_base" |
 		python3 -I -c 'import json, sys; print(json.load(sys.stdin)["window_id"])')
 	[[ "$focus" == true ]] || mark_unread "$rex" "$agent" "$window"
 	log "opened tab '$label' ($branch against $base at ${merge_base:0:7})"

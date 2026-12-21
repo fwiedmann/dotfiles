@@ -9,14 +9,12 @@ check("plugin loaded", vim.fn.exists(":ReviewExport") == 2)
 check("Space rx mapped", vim.fn.maparg(" rx", "n"):match("ReviewExport") ~= nil, vim.fn.maparg(" rx", "n"))
 check("Visual Space rc mapped", vim.fn.maparg(" rc", "x"):match("ReviewComment") ~= nil)
 check("ReviewApprove not mapped", vim.fn.maparg(" ra", "n") == "")
-vim.cmd("DiffviewOpen main")
+vim.cmd("CodeDiff main")
 vim.wait(5000, function()
-  local v = require("diffview.lib").get_current_view()
-  if not (v and v.cur_entry and v.cur_layout and v.cur_layout:is_files_loaded()) then return false end
-  for _, w in ipairs(v.cur_layout.windows) do
-    if not (w.id and vim.api.nvim_win_is_valid(w.id) and vim.api.nvim_win_get_buf(w.id) == w.file.bufnr) then return false end
-  end
-  return true
+  local v = require("codediff").get_session()
+  local m = v and v.modified
+  return m ~= nil and m.path == "f.txt" and m.winid ~= nil and vim.api.nvim_win_is_valid(m.winid)
+    and vim.api.nvim_win_get_buf(m.winid) == m.bufnr
 end, 20)
 vim.wait(200)
 local session = store.session()
@@ -25,8 +23,7 @@ check("legacy JSON migrated (4 comments, round 2)", #data.comments == 4 and data
 check("legacy draft #4 still a draft", data.comments[4].round == nil)
 check("migration recorded source", data.migrated_from and data.migrated_from:match("__feature%.json$") ~= nil, data.migrated_from)
 -- Comment on the branch side.
-local view = require("diffview.lib").get_current_view()
-for _, w in ipairs(view.cur_layout.windows) do if w.file.symbol == "b" then vim.api.nvim_set_current_win(w.id) end end
+vim.api.nvim_set_current_win(require("codediff").get_session().modified.winid)
 local added = require("agent_review").comment(2, 2, "why uppercase?")
 check("comment #5 added on the branch side", added and added.id == 5, { added, msgs, vim.api.nvim_buf_get_name(0) })
 -- Failed delivery: rex send fails, drafts kept.

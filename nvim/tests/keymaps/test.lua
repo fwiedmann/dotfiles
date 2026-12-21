@@ -120,25 +120,28 @@ check("typing Space fu opens references", called.refs ~= nil, called)
 vim.api.nvim_feedkeys(vim.keycode("<Space>li"), "xt", false)
 check("typing Space li opens incoming calls", called.incoming == true, called)
 
--- Diffview: g? stays Diffview's help, historical side gets no LSP keys
+-- codediff: g? is codediff's help, the historical side gets no LSP keys
 local repo = vim.fn.tempname()
 vim.fn.mkdir(repo, "p")
 vim.system({ "sh", "-c", "cd " .. repo .. " && git init -q -b main && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base && printf 'a\\n' > f.lua && git add f.lua && git -c user.email=t@t -c user.name=t commit -qm one && printf 'b\\n' > f.lua" }):wait()
 vim.cmd("cd " .. repo)
-vim.cmd("DiffviewOpen HEAD~1 -C" .. repo)
+vim.cmd("CodeDiff -C " .. repo .. " HEAD") -- f.lua is modified against HEAD
 vim.wait(5000, function()
-  local v = require("diffview.lib").get_current_view()
-  return v and v.cur_entry and v.cur_layout:is_files_loaded()
+  local v = require("codediff").get_session()
+  return v and v.modified.path == "f.lua" and v.original.bufnr and vim.api.nvim_buf_is_valid(v.original.bufnr)
 end, 20)
-local view = require("diffview.lib").get_current_view()
-check("Diffview file panel keeps g?", buf_map(view.panel.bufid, "n", "g?") ~= nil)
-for _, w in ipairs(view.cur_layout.windows) do
-  local b = w.file.bufnr
-  if w.file.symbol == "a" then
-    check("historical side: no LSP keys", not (buf_map(b, "n", "gd") or buf_map(b, "n", "grr")) and #vim.lsp.get_clients({ bufnr = b }) == 0)
-  end
-  check("diff side " .. w.file.symbol .. " keeps g?", buf_map(b, "n", "g?") ~= nil)
+vim.wait(300)
+local view = require("codediff").get_session()
+check("codediff explorer has its keys (R refresh)", view and buf_map(view.explorer.bufnr, "n", "R") ~= nil)
+for side, pane in pairs({ old = view.original, new = view.modified }) do
+  check("diff " .. side .. " side has codediff's g? help", buf_map(pane.bufnr, "n", "g?") ~= nil)
 end
+local b = view.original.bufnr
+check("historical side is a codediff:/// buffer", vim.api.nvim_buf_get_name(b):match("^codediff://") ~= nil, vim.api.nvim_buf_get_name(b))
+check("historical side: no LSP keys", not (buf_map(b, "n", "gd") or buf_map(b, "n", "grr")) and #vim.lsp.get_clients({ bufnr = b }) == 0)
+check("discard keys are off in the diff", buf_map(view.modified.bufnr, "n", "<leader>hr") == nil)
+check("explorer restore (X) is off", buf_map(view.explorer.bufnr, "n", "X") == nil)
+check("Space b stays Buffers in the diff", buf_map(view.modified.bufnr, "n", "<leader>b") == nil)
 
 vim.fn.writefile(results, vim.env.RESULTS)
 vim.cmd("qa!")

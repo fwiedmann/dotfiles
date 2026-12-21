@@ -9,7 +9,7 @@ local review_open = os.getenv("HOME") .. "/.local/bin/review-open"
 rex.action{
   name = "review_open",
   title = "Review Agent Branch",
-  description = "Open an agent worktree branch in a Neovim diffview review tab",
+  description = "Open an agent worktree branch in a Neovim codediff review tab",
   keywords = "review diff agent worktree",
   run = function(ctx, args)
     local listed, err = rex.exec({ review_open, "--list" }, { timeout = 10 })

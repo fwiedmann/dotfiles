@@ -14,6 +14,7 @@ which_key.add({
   { "<leader>l", group = "Language" },
   { "<leader>r", group = "Review", mode = { "n", "x" } },
   { "gr", group = "Language server" },
+  { "<leader>h", group = "Hunks (codediff)" },
 })
 
 vim.keymap.set("n", "<leader>k", function()

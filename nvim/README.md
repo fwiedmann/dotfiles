@@ -7,6 +7,7 @@ Small Neovim 0.12 configuration built around native APIs and a few plugins.
 - Neovim 0.12.5
 - Git and ripgrep
 - SSH access to the private `fwiedmann/agent-review.nvim` repository, which `vim.pack` clones on first start
+- Network access on the first diff: codediff downloads its native diff library from its GitHub release
 - `tree-sitter-cli` 0.26.1 or newer
 - A Nerd Font selected in the terminal, for file icons
 - Java, Go, and Node.js for the configured language servers
@@ -26,7 +27,7 @@ and Lua language servers.
 - `lua/config/navigation.lua`: nvim-tree, Telescope, and file icons
 - `lua/config/treesitter.lua`: parser list and highlighting
 - `lua/config/lsp.lua`: Mason, LSP, completion, formatting, and the language keymaps
-- `lua/config/review.lua`: diffview and agent-review.nvim setup, review keymaps and Rex tab status (see the top-level README)
+- `lua/config/review.lua`: codediff and agent-review.nvim setup, review keymaps and Rex tab status (see the top-level README)
 - `lua/config/review_rex.lua`: delivers review rounds and approvals to the agent's Rex pane
 - `markdown-preview.nvim`: Markdown preview in a browser
 
@@ -69,8 +70,23 @@ lists what follows. `Space ?` searches all keymaps by description, so typing "us
 | `Ctrl-o` / `Ctrl-i` | Jump back / forward, e.g. back to the diff after following a reference |
 | `Ctrl-s` (insert) | Signature help (also opens on `(` and `,`) |
 
-In a buffer without a language server, such as a historical revision in Diffview, none of these
-are mapped, so which-key shows no LSP actions there. `g?` stays Diffview's help.
+In a buffer without a language server, such as a historical revision in codediff, none of these
+are mapped, so which-key shows no LSP actions there.
+
+**Diff** ([codediff](https://github.com/esmuellert/codediff.nvim), in the review tab or after `:CodeDiff main`)
+
+| Key | Action |
+| --- | --- |
+| `g?` | All codediff keys of this buffer |
+| `]f` / `[f`, `]c` / `[c` | Next / previous file, next / previous change |
+| `Space e` / `Space E` | Focus / toggle the file explorer (moved off `Space b`, which stays Buffers) |
+| `R` (explorer) | Refresh the file list |
+| `t` / `gc` | Side-by-side or inline layout / fold unchanged lines |
+| `Space hs` / `Space hu`, `-` | Stage / unstage the hunk, stage the file |
+| `q` | Close the diff tab |
+
+Keys that discard changes (`Space hr`, `X` in the explorer) are off: a review never drops the
+agent's work.
 
 **Review** (see the top-level README)
 
@@ -97,7 +113,7 @@ message with its SHA, and the automatic quit. Nothing reaches Rex or a real bran
 
 `tests/keymaps/run.sh` checks the keys above headless with fake language servers: capability
 gating, one registration per key when two servers attach, typed keys reaching Telescope, no LSP
-keys in plain or historical Diffview buffers, and Diffview's `g?`.
+keys in plain or historical codediff buffers, codediff's `g?`, and the discard keys being off.
 
 ## Maintenance
 

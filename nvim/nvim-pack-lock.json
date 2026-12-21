@@ -1,16 +1,16 @@
 {
   "plugins": {
     "agent-review.nvim": {
-      "rev": "88da9b1ac7b6e13962451d0c873d0f773afbacef",
+      "rev": "0253858eb863d9c85cc58f372d59bcd9c1df4ced",
       "src": "git@github.com:fwiedmann/agent-review.nvim"
     },
     "bufferline.nvim": {
       "rev": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3",
       "src": "https://github.com/akinsho/bufferline.nvim"
     },
-    "diffview.nvim": {
-      "rev": "4516612fe98ff56ae0415a259ff6361a89419b0a",
-      "src": "https://github.com/sindrets/diffview.nvim"
+    "codediff.nvim": {
+      "rev": "5e9cbc13c5b542813a43217cb2d8d4cd30854899",
+      "src": "https://github.com/esmuellert/codediff.nvim"
     },
     "github-nvim-theme": {
       "rev": "c106c9472154d6b2c74b74565616b877ae8ed31d",

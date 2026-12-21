@@ -78,7 +78,7 @@ local function go_to_source_definition(client, buffer)
 end
 
 -- Neovim's default LSP keys (grn, gra, grr, gri, grt, grx, gO) are global, so they would show up,
--- and fail, in buffers without a language server, such as Diffview's historical revisions. They are
+-- and fail, in buffers without a language server, such as codediff's historical revisions. They are
 -- recreated per buffer below, for the methods the attached server supports.
 for _, default in ipairs({
   { "n", "grn" },

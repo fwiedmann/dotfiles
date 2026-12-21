@@ -5,7 +5,7 @@ description: Review gate before merging an agent worktree branch. Opens the user
 
 # Review gate
 
-The user reviews every worktree branch in Neovim (diffview) before it is merged. Comments arrive as one typed line in your pane, pointing at a Markdown file. The branch merges only after an approval line.
+The user reviews every worktree branch in Neovim (codediff) before it is merged. Comments arrive as one typed line in your pane, pointing at a Markdown file. The branch merges only after an approval line.
 
 The flow needs Rex: `REX_BLOCK` set and `review-open` on `PATH`. Without them, show the diff summary in chat and ask the user to approve the merge instead.
 

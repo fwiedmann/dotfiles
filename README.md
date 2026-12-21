@@ -42,7 +42,7 @@ Agents work in worktree branches and merge only after you review them (`review-g
 
 1. The agent commits, records the review context in the branch's git config (`reviewBase`, `reviewAgent`), and runs `bin/review-open`.
    You can also run the Rex action yourself; it asks which agent worktree when there are several.
-2. A Rex tab `Review: <branch>` opens Neovim with diffview against the merge base.
+2. A Rex tab `Review: <branch>` opens Neovim with [codediff](https://github.com/esmuellert/codediff.nvim) against the merge base.
 3. Comment with `<leader>rc` and send with `<leader>rs` (`:ReviewSend`). The agent gets one line pointing at a Markdown file with the comments and at the JSON file for its replies, which the tab imports and shows under each comment. The tab stays open for more rounds: `<leader>ri` shows only the commits since the last round, `<leader>rv` marks files viewed, `<leader>rr` resolves a thread.
 4. `:ReviewApprove` tells the agent to merge the reviewed commit (`Review approved for <branch> (<worktree>) at <sha>`) and closes the tab. It refuses while the worktree is dirty or `HEAD` moved since the diff was loaded; run `:ReviewRefresh` after reviewing new commits.
 

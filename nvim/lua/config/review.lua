@@ -1,12 +1,27 @@
--- Review an agent's worktree branch in diffview with agent-review.nvim and send rounds to the agent's
+-- Review an agent's worktree branch in codediff with agent-review.nvim and send rounds to the agent's
 -- Rex pane (config/review_rex.lua). review-open starts Neovim with REVIEW_AGENT_BLOCK, REVIEW_BRANCH
 -- and REVIEW_BASE set; outside such a tab the branch's git config (branch.<name>.reviewAgent) supplies
 -- the agent block.
 
--- The only diffview.setup() call in this configuration.
-require("diffview").setup({ enhanced_diff_hl = true })
-
 local ok, agent_review = pcall(require, "agent_review")
+
+-- The only codediff.setup() call in this configuration. Explorer rows get agent-review's viewed
+-- mark. Keys that discard changes are off (a review must never drop the agent's work), and the
+-- explorer toggles move off Space b (Buffers).
+require("codediff").setup({
+  explorer = {
+    formatters = ok and { file = require("agent_review.codediff").file_formatter } or nil,
+  },
+  keymaps = {
+    view = {
+      toggle_explorer = "<leader>E",
+      focus_explorer = "<leader>e",
+      discard_hunk = false,
+    },
+    explorer = { restore = false },
+  },
+})
+
 if not ok then
   vim.notify("review: agent-review.nvim is not installed (packages.lua; needs SSH access to GitHub)", vim.log.levels.WARN)
   return
@@ -21,7 +36,7 @@ agent_review.setup({
     return vim.env.REVIEW_BRANCH or require("agent_review.git").branch(root)
   end,
   base = function()
-    return vim.env.REVIEW_BASE or require("agent_review.diffview").base()
+    return vim.env.REVIEW_BASE or require("agent_review.codediff").base()
   end,
   on_send = rex.on_send,
   on_approve = function(approval)
@@ -71,11 +86,11 @@ if vim.env.REVIEW_AGENT_BLOCK then
   })
 end
 
--- review-open starts Neovim before the Rex tab has its final size; diffview keeps the first split widths.
+-- review-open starts Neovim before the Rex tab has its final size; the diff keeps the first split widths.
 vim.api.nvim_create_autocmd("VimResized", {
   group = group,
   callback = function()
-    if require("diffview.lib").get_current_view() then
+    if require("agent_review.codediff").current_view() then
       vim.cmd("wincmd =")
     end
   end,

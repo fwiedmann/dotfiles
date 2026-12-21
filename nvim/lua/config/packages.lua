@@ -15,7 +15,7 @@ vim.pack.add({
   github("neovim/nvim-lspconfig"),
   github("nvim-treesitter/nvim-treesitter"),
   github("iamcco/markdown-preview.nvim"),
-  github("sindrets/diffview.nvim"),
+  github("esmuellert/codediff.nvim"), -- downloads its native diff library from its GitHub release
   github("folke/which-key.nvim"),
   -- Private repository: cloned over SSH. Switch to github("fwiedmann/agent-review.nvim") once it is public.
   "git@github.com:fwiedmann/agent-review.nvim",
