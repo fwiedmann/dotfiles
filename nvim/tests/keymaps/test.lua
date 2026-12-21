@@ -141,6 +141,15 @@ check("historical side is a codediff:/// buffer", vim.api.nvim_buf_get_name(b):m
 check("historical side: no LSP keys", not (buf_map(b, "n", "gd") or buf_map(b, "n", "grr")) and #vim.lsp.get_clients({ bufnr = b }) == 0)
 check("discard keys are off in the diff", buf_map(view.modified.bufnr, "n", "<leader>hr") == nil)
 check("explorer restore (X) is off", buf_map(view.explorer.bufnr, "n", "X") == nil)
+for name, buf in pairs({ explorer = view.explorer.bufnr, old = view.original.bufnr, new = view.modified.bufnr }) do
+  local next_map, prev_map = buf_map(buf, "n", "<Tab>"), buf_map(buf, "n", "<S-Tab>")
+  check("Tab / Shift-Tab browse files in the " .. name .. " buffer",
+    next_map and next_map.desc == "Next file" and prev_map and prev_map.desc == "Previous file")
+end
+check("]f is free again in the diff", buf_map(view.modified.bufnr, "n", "]f") == nil)
+check("Tab is not mapped outside the diff (no global mapping)", #vim.tbl_filter(function(m)
+  return m.lhs == "<Tab>" or m.lhs == "<S-Tab>"
+end, vim.api.nvim_get_keymap("n")) == 0)
 check("Space b stays Buffers in the diff", buf_map(view.modified.bufnr, "n", "<leader>b") == nil)
 
 -- the explorer has room for the review progress

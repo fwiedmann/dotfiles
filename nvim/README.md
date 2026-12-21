@@ -78,7 +78,8 @@ are mapped, so which-key shows no LSP actions there.
 | Key | Action |
 | --- | --- |
 | `g?` | All codediff keys of this buffer |
-| `]f` / `[f`, `]c` / `[c` | Next / previous file, next / previous change |
+| `Tab` / `Shift-Tab` | Next / previous changed file (wraps around; also in the explorer) |
+| `]c` / `[c` | Next / previous change |
 | `Space e` / `Space E` | Focus / toggle the file explorer (moved off `Space b`, which stays Buffers) |
 | `R` (explorer) | Refresh the file list |
 | `t` / `gc` | Side-by-side or inline layout / fold unchanged lines |

@@ -6,8 +6,8 @@
 local ok, agent_review = pcall(require, "agent_review")
 
 -- The only codediff.setup() call in this configuration. Explorer rows get agent-review's viewed
--- mark. Keys that discard changes are off (a review must never drop the agent's work), and the
--- explorer toggles move off Space b (Buffers).
+-- mark. Keys that discard changes are off (a review must never drop the agent's work), the
+-- explorer toggles move off Space b (Buffers), and Tab / Shift-Tab browse the changed files.
 require("codediff").setup({
   explorer = {
     width = 50, -- room for the review progress in the winbar
@@ -18,6 +18,9 @@ require("codediff").setup({
       toggle_explorer = "<leader>E",
       focus_explorer = "<leader>e",
       discard_hunk = false,
+      -- Only in codediff tabs; replaces ]f / [f. Tab elsewhere is unchanged (Ctrl-I jumps forward).
+      next_file = "<Tab>",
+      prev_file = "<S-Tab>",
     },
     explorer = { restore = false },
   },
