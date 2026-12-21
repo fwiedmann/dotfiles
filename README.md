@@ -30,11 +30,11 @@ Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` 
 `claude/statusline-command.sh` is the status line: folder and git branch (`*` when dirty), model, context used, and 5h/7d rate limits. It needs `jq`.
 Register it in `~/.claude/settings.json` with `"statusLine": {"type": "command", "command": "bash ~/.claude/statusline-command.sh"}`.
 `bootstrap.sh` also installs the [pstack](https://github.com/cursor/plugins/tree/main/pstack) plugin (`pstack@cursor-plugins`) from Cursor's plugin repo when it is missing. Its skills take a `pstack:` prefix, such as `/pstack:poteto-mode`.
-Run `/pstack:setup-pstack` once after the install to pick the models. It writes `~/.claude/rules/pstack-models.md`, which is not tracked.
+Its model choices live in `claude/rules/pstack-models.md`, which `bootstrap.sh` copies to `~/.claude/rules/`, where Claude Code loads every `.md` file into each session. To change them, run `/pstack:setup-pstack`, then `backup.sh`.
 `bootstrap.sh` registers the [Hex](https://github.com/anomalyco/hex) MCP server (`hex mcp`) in the user scope when `hex` is installed and the server is missing. It serves the meetings Hex recorded on this machine, read-only.
 `bootstrap.sh` also registers the [mcpvault](https://github.com/bitbonsai/mcpvault) Obsidian MCP server (`obsidian`, pinned to 0.19.1, run with `npx`) on `~/Documents/Felix Obsidian Vault` when the vault exists and the server is missing.
 It reads and writes the vault folder directly, so Obsidian need not run and no plugin is needed. To upgrade, change the version in `bootstrap.sh`, then run `claude mcp remove obsidian -s user` and the bootstrap again.
-`backup.sh` copies `CLAUDE.md`, the status line script and the tracked agents and hooks back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
+`backup.sh` copies `CLAUDE.md`, the status line script and the tracked agents, hooks and rules back from `~/.claude`. Edit skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes.
 
 ## Rex and agent reviews
 
