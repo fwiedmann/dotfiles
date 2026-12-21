@@ -151,3 +151,4 @@ map("n", "<leader>rv", "<cmd>ReviewViewed<cr>", { desc = "Review: toggle file vi
 map("n", "<leader>ru", "<cmd>ReviewNextUnviewed<cr>", { desc = "Review: next unviewed file" })
 map("n", "<leader>rr", "<cmd>ReviewResolve<cr>", { desc = "Review: resolve thread" })
 map("n", "<leader>ro", "<cmd>ReviewReopen<cr>", { desc = "Review: reopen thread" })
+map("n", "<leader>rt", "<cmd>ReviewChat<cr>", { desc = "Review: chat (comments and agent replies)" })

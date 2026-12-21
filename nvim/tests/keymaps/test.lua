@@ -43,7 +43,7 @@ end
 check("Space fh is Telescope help tags", (global_map("n", "<leader>fh") or {}).desc:find("help") ~= nil)
 check("Space ? searches keymaps", (global_map("n", "<leader>?") or {}).desc:find("keymaps") ~= nil)
 check("Visual Space rc kept", global_map("x", "<leader>rc") ~= nil)
-for _, k in ipairs({ "rc", "rd", "rl", "rs", "rx", "ri", "rf", "rv", "ru", "re", "rr", "ro" }) do
+for _, k in ipairs({ "rc", "rd", "rl", "rs", "rx", "ri", "rf", "rv", "ru", "re", "rr", "ro", "rt" }) do
   check("Space " .. k .. " mapped", global_map("n", "<leader>" .. k) ~= nil)
 end
 check("ReviewApprove has no key", not vim.fn.execute("nmap"):find("ReviewApprove"))

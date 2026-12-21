@@ -101,6 +101,7 @@ agent's work.
 | `Space ri` / `Space rf` | Changes since the last round / full review |
 | `Space rv` / `Space ru` | Toggle file viewed (on a folder: all its files) / next unviewed file |
 | `Space rr` / `Space ro` | Resolve / reopen the thread on this line |
+| `Space rt` | Review chat: every comment and agent reply as a conversation, round by round (`Enter` goes to a comment or shows its fix commit, `]]` / `[[` next / previous thread, `R` / `o` resolve / reopen, `f` filter, `q` closes) |
 | `:ReviewApprove` | Approve the reviewed commit (command only, no key) |
 
 Native LSP completion confirms the selected item with `Ctrl-Y` and shows the item's documentation
