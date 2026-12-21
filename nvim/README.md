@@ -120,7 +120,9 @@ keys in plain or historical codediff buffers, codediff's `g?`, and the discard k
 
 ## Maintenance
 
-- Review and update plugins with `:packupdate`, then write the review buffer.
+- Update plugins with `:lua vim.pack.update()` (one plugin: `:lua vim.pack.update({ "agent-review.nvim" })`).
+  It opens a confirmation tab: `:write` applies the updates, `:quit` discards them. Then `:restart`.
+  Neovim 0.12 has no `:packupdate` command. Run `backup.sh` afterwards to record `nvim-pack-lock.json`.
 - Update Treesitter parsers with `:TSUpdate`.
 - Inspect or change language-server packages with `:Mason`.
 - Check the setup with `:checkhealth vim.lsp mason nvim-treesitter which-key`.
