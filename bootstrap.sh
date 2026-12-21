@@ -40,6 +40,14 @@ if command -v npx >/dev/null && [ ! -d "$HOME/.claude/skills/archify" ]; then
   npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent claude-code --global --copy --yes
 fi
 
+# pstack (Lauren Tan's skill stack) from Cursor's official plugin repo, which is also a Claude Code
+# marketplace. Unpinned: installs the current release; tested with 0.15.51. Update with
+# `claude plugin marketplace update cursor-plugins` and `claude plugin update pstack@cursor-plugins`.
+if command -v claude >/dev/null; then
+  claude plugin marketplace list 2>/dev/null | grep -q 'cursor-plugins' || claude plugin marketplace add cursor/plugins
+  claude plugin list 2>/dev/null | grep -q 'pstack@cursor-plugins' || claude plugin install pstack@cursor-plugins --scope user
+fi
+
 # Hex MCP server (read-only access to meetings Hex recorded). Needs the hex cask from the Brewfile.
 if command -v claude >/dev/null && command -v hex >/dev/null && ! claude mcp get hex >/dev/null 2>&1; then
   claude mcp add --scope user hex -- hex mcp

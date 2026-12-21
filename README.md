@@ -29,6 +29,8 @@ Claude Code reuses the pi skills in `pi/agent/skills/`; there is no separate cop
 Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.
 `claude/statusline-command.sh` is the status line: folder and git branch (`*` when dirty), model, context used, and 5h/7d rate limits. It needs `jq`.
 Register it in `~/.claude/settings.json` with `"statusLine": {"type": "command", "command": "bash ~/.claude/statusline-command.sh"}`.
+`bootstrap.sh` also installs the [pstack](https://github.com/cursor/plugins/tree/main/pstack) plugin (`pstack@cursor-plugins`) from Cursor's plugin repo when it is missing. Its skills take a `pstack:` prefix, such as `/pstack:poteto-mode`.
+Run `/pstack:setup-pstack` once after the install to pick the models. It writes `~/.claude/rules/pstack-models.md`, which is not tracked.
 `bootstrap.sh` registers the [Hex](https://github.com/anomalyco/hex) MCP server (`hex mcp`) in the user scope when `hex` is installed and the server is missing. It serves the meetings Hex recorded on this machine, read-only.
 `bootstrap.sh` also registers the [mcpvault](https://github.com/bitbonsai/mcpvault) Obsidian MCP server (`obsidian`, pinned to 0.19.1, run with `npx`) on `~/Documents/Felix Obsidian Vault` when the vault exists and the server is missing.
 It reads and writes the vault folder directly, so Obsidian need not run and no plugin is needed. To upgrade, change the version in `bootstrap.sh`, then run `claude mcp remove obsidian -s user` and the bootstrap again.
