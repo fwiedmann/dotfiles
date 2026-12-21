@@ -5,13 +5,14 @@
 
 local ok, agent_review = pcall(require, "agent_review")
 
--- The only codediff.setup() call in this configuration. Explorer rows get agent-review's viewed
--- mark. Keys that discard changes are off (a review must never drop the agent's work), the
+-- The only codediff.setup() call in this configuration. The explorer shows a folder tree, and its
+-- file and folder rows get agent-review's viewed mark. Keys that discard changes are off (a review must never drop the agent's work), the
 -- explorer toggles move off Space b (Buffers), and Tab / Shift-Tab browse the changed files.
 require("codediff").setup({
   explorer = {
     width = 50, -- room for the review progress in the winbar
-    formatters = ok and { file = require("agent_review.codediff").file_formatter } or nil,
+    view_mode = "tree", -- folders, not a flat list; i in the explorer toggles
+    formatters = ok and require("agent_review.codediff").formatters() or nil,
   },
   keymaps = {
     view = {

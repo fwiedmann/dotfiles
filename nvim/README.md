@@ -81,6 +81,7 @@ are mapped, so which-key shows no LSP actions there.
 | `Tab` / `Shift-Tab` | Next / previous changed file (wraps around; also in the explorer) |
 | `]c` / `[c` | Next / previous change |
 | `Space e` / `Space E` | Focus / toggle the file explorer (moved off `Space b`, which stays Buffers) |
+| `i` (explorer) | Folder tree or flat list (the tree is the default) |
 | `R` (explorer) | Refresh the file list |
 | `t` / `gc` | Side-by-side or inline layout / fold unchanged lines |
 | `Space hs` / `Space hu`, `-` | Stage / unstage the hunk, stage the file |
@@ -98,7 +99,7 @@ agent's work.
 | `Space rl` / `Space rg` | List comments in quickfix / jump to a comment |
 | `Space rs` / `Space rx` | Send drafts to the agent / export them to Markdown |
 | `Space ri` / `Space rf` | Changes since the last round / full review |
-| `Space rv` / `Space ru` | Toggle file viewed / next unviewed file |
+| `Space rv` / `Space ru` | Toggle file viewed (on a folder: all its files) / next unviewed file |
 | `Space rr` / `Space ro` | Resolve / reopen the thread on this line |
 | `:ReviewApprove` | Approve the reviewed commit (command only, no key) |
 

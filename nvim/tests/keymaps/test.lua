@@ -153,6 +153,7 @@ end, vim.api.nvim_get_keymap("n")) == 0)
 check("Space b stays Buffers in the diff", buf_map(view.modified.bufnr, "n", "<leader>b") == nil)
 
 -- the explorer has room for the review progress
+check("explorer shows the folder tree", require("codediff.config").options.explorer.view_mode == "tree")
 check("explorer is 50 columns wide", vim.api.nvim_win_get_width(view.explorer.winid) == 50, vim.api.nvim_win_get_width(view.explorer.winid))
 
 vim.fn.writefile(results, vim.env.RESULTS)
