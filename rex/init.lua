@@ -42,3 +42,54 @@ rex.action{
     return { output = opened.stderr }
   end,
 }
+
+local prwatch = os.getenv("HOME") .. "/go/bin/prwatch"
+local prwatch_label = "prwatch"
+
+-- Toggle prwatch in a floating pane over the current tab. The first press starts it. While it has
+-- focus, the key minimizes it and prwatch keeps running. Otherwise the key brings it back to the
+-- front. Quitting prwatch closes the pane.
+rex.action{
+  name = "prwatch_overlay",
+  title = "Toggle prwatch Overlay",
+  description = "Show or hide prwatch in a floating pane over the current tab",
+  keywords = "prwatch pr pull request review overlay float",
+  run = function(ctx, args)
+    local view, err = rex.session.view{}
+    if view == nil then error(err, 0) end
+
+    for _, win in ipairs(view.windows or {}) do
+      if win.window_id == view.active_window_id then
+        for _, layer in ipairs(win.layers or {}) do
+          for _, block in ipairs(layer.kind ~= "tiled" and layer.blocks or {}) do
+            if block.label == prwatch_label then
+              local shown = layer.state ~= "minimized" and block.block_id == win.focused_block_id
+              local _, state_err = rex.session.set_layer_state{
+                layer_id = layer.layer_id,
+                state = shown and "minimized" or "normal",
+                focus = not shown,
+              }
+              if state_err ~= nil then error(state_err, 0) end
+              return
+            end
+          end
+        end
+      end
+    end
+
+    local _, layer_err = rex.session.new_layer{
+      bounds = { 0.1, 0.08, 0.8, 0.84 },
+      focus = true,
+      layout = {
+        block = {
+          flavor = "com.superlogical.terminal.shell",
+          label = prwatch_label,
+          options = { command = { prwatch } },
+        },
+      },
+    }
+    if layer_err ~= nil then error(layer_err, 0) end
+  end,
+}
+
+rex.bind("ctrl+cmd+p", "prwatch_overlay")

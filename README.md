@@ -40,6 +40,8 @@ It reads and writes the vault folder directly, so Obsidian need not run and no p
 ## Rex and agent reviews
 
 `rex/init.lua` is the [Rex](https://www.superlogical.com/rex) config. It adds the **Review Agent Branch** action.
+It also adds **Toggle prwatch Overlay** on `ctrl+cmd+p`, which runs `~/go/bin/prwatch` in a floating pane over the current tab.
+Press the key again to minimize the pane while prwatch keeps running, and once more to bring it back. Quitting prwatch closes the pane.
 
 Agents work in worktree branches and merge only after you review them (`review-gate` skill):
 
