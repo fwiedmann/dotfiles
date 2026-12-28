@@ -28,6 +28,6 @@ These remote writes need no approval when the task calls for them:
 
 - Pushing a branch. Exceptions that always need approval: a push to the repository's default branch or a protected branch, and any force push. Protected means that GitHub restricts direct pushes: classic branch protection, or a ruleset that requires a pull request or status checks. A ruleset that only requires signed commits does not count. If you cannot tell, ask.
 - Creating or updating Linear issues, posting in Slack and editing Notion pages. Deleting there still needs approval.
-- In the cubic loop of my own PR (`felix:create-pr` step 7): editing that PR's title or body, replying to cubic's review threads, resolving those threads once they are fixed or declined, and posting the comment `@cubic-dev-ai review this PR`. Replying to or resolving a human reviewer's thread and merging the PR still need approval.
+- Updating my own open PRs: title, body, labels, reviewers and draft state, comments (including `@cubic-dev-ai review this PR`), and replying to or resolving review threads. Merging or closing a PR still needs approval.
 
 A task's approval covers only the actions and targets the user explicitly approves. Follow any additional tool-level or higher-priority approval requirements.
