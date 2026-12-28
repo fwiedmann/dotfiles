@@ -42,6 +42,8 @@ Update Matt's skills with `claude plugin update mattpocock-skills@claude-plugins
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
 `claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: a ready (non-draft) `gh pr create` needs the self-review marker that the `felix:create-pr` skill's `mark-reviewed.sh` writes for the local HEAD, and `gh pr ready` needs it for the PR head. So the Neovim review, `/simplify` and `/work:code-review` run locally before a PR is ready, and the PR opens ready with the review evidence in its body.
 Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.
+`claude/hooks/push-gate.py` is a PreToolUse hook that asks before a `git push` to the default branch or to a branch where GitHub restricts direct pushes, and when it cannot tell where the push goes. It needs `gh`. It does not see a push inside a script, an alias, `bash -c` or `eval`. Tests: `python3 claude/tests/push_gate_test.py`.
+Register it the same way with command `python3 -I "$HOME/.claude/hooks/push-gate.py"`.
 `claude/statusline-command.sh` is the status line: folder and git branch (`*` when dirty), model, context used, and 5h/7d rate limits. It needs `jq`.
 Register it in `~/.claude/settings.json` with `"statusLine": {"type": "command", "command": "bash ~/.claude/statusline-command.sh"}`.
 `bootstrap.sh` also installs the [pstack](https://github.com/cursor/plugins/tree/main/pstack) plugin (`pstack@cursor-plugins`) from Cursor's plugin repo when it is missing. Its skills take a `pstack:` prefix, such as `/pstack:poteto-mode`.
