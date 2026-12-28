@@ -1,5 +1,5 @@
 -- agent-review.nvim callbacks that deliver review rounds and approvals to an agent's Rex pane.
--- The review-gate skill (pi/agent/skills/review-gate) reads these message prefixes; change both together.
+-- The review-gate skill (agent-skills/skills/review-gate) reads these message prefixes; change both together.
 --
 -- The agent's Rex block comes from REVIEW_AGENT_BLOCK (set by bin/review-open) or the branch's git
 -- config branch.<name>.reviewAgent.

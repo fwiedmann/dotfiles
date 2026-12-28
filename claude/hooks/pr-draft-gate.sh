@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Claude Code PreToolUse hook (Bash) enforcing the create-pr skill: a PR becomes ready only after
-# the local self-review (/simplify, /code-review) of its head commit.
+# the local self-review (/simplify, /work:code-review) of its head commit.
 #   - A ready `gh pr create` (no --draft / -d) needs the self-review marker that create-pr's
 #     mark-reviewed.sh writes for the local HEAD: ${PR_SELF_REVIEW_DIR:-~/.claude/pr-self-review}/<owner>-<repo>-<sha>.
 #   - `gh pr ready` needs the same marker for the PR's current head commit.
@@ -56,7 +56,7 @@ check_create() {
 	key=$(tr '[:upper:]' '[:lower:]' <<<"${repo/\//-}")
 
 	if [[ ! -e "$PR_SELF_REVIEW_DIR/$key-$head" ]]; then
-		deny "Local HEAD ${head:0:12} of $repo has no self-review marker. Follow the create-pr skill: review locally (step 3 Neovim review if non-trivial, step 4 /simplify then /code-review high --fix until READY), push, run ~/.claude/skills/create-pr/scripts/mark-reviewed.sh $repo, then open the PR without --draft."
+		deny "Local HEAD ${head:0:12} of $repo has no self-review marker. Follow the felix:create-pr skill: review locally (step 3 Neovim review if non-trivial, step 4 /simplify then /work:code-review high --fix until READY), push, run the skill's scripts/mark-reviewed.sh $repo, then open the PR without --draft."
 	fi
 }
 
@@ -81,7 +81,7 @@ check_ready() {
 	key=$(tr '[:upper:]' '[:lower:]' <<<"${repo/\//-}")
 
 	if [[ ! -e "$PR_SELF_REVIEW_DIR/$key-$head" ]]; then
-		deny "PR head ${head:0:12} of $repo has no self-review marker. Follow the create-pr skill step 4 (/simplify, then /code-review high --fix until READY), push, then run ~/.claude/skills/create-pr/scripts/mark-reviewed.sh $repo <pr> && gh pr ready <pr> -R $repo."
+		deny "PR head ${head:0:12} of $repo has no self-review marker. Follow the felix:create-pr skill step 4 (/simplify, then /work:code-review high --fix until READY), push, then run the skill's scripts/mark-reviewed.sh $repo <pr> && gh pr ready <pr> -R $repo."
 	fi
 }
 

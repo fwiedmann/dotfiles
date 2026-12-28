@@ -16,17 +16,31 @@
 
 ## pi agent
 
-Tracked under `pi/agent/`: settings, themes, zentui, skills, extensions, and `npm/package.json`.
+Tracked under `pi/agent/`: settings, themes, zentui, extensions, and `npm/package.json`. Skills come from packages, see [Agent skills](#agent-skills).
 `backup.sh` copies from `~/.pi/agent`. `bootstrap.sh` copies tracked files back, overwriting matching files but leaving untracked local files in place.
 Sessions, `auth.json`, and `npm/node_modules` remain under `~/.pi/agent` and are not copied into the repository.
 
+## Agent skills
+
+Own skills live once, in `agent-skills/skills/`. Claude Code and pi read that folder in place, so an edit is live in both without a copy. Run `/reload-skills` in Claude Code or `/reload` in pi when a session does not show it.
+
+| Skills | Claude Code | pi |
+|---|---|---|
+| Own | plugin `felix@dotfiles`, `/felix:<skill>` | package `agent-skills/`, `/skill:<skill>`, without `create-pr` |
+| [Matt Pocock's](https://github.com/mattpocock/skills) | plugin `mattpocock-skills@claude-plugins-official`, `/mattpocock-skills:<skill>` | git package in `pi/agent/settings.json`, `/skill:<skill>` |
+| Work | plugin `work` in `~/.claude/skills/work/`, `/work:<skill>` | none |
+
+This repo is public. Keep work skills in `~/.claude/skills/work/`, never in `agent-skills/`.
+`.claude-plugin/marketplace.json` makes this checkout a Claude Code marketplace. `bootstrap.sh` adds it and installs both plugins. If you move the checkout, add the marketplace again from the new path.
+`create-pr` and `claude/hooks/pr-draft-gate.sh` use `/work:code-review`, so they need the `work` plugin.
+Do not copy a skill of the same name into `~/.claude/skills/`: it shows up a second time, without the prefix.
+Update Matt's skills with `claude plugin update mattpocock-skills@claude-plugins-official` and `pi update --extensions`.
+
 ## Claude Code
 
-Claude Code reuses the pi skills in `pi/agent/skills/`; there is no separate copy. `bootstrap.sh` syncs them into `~/.claude/skills/`, skipping `code-review`, since a work-provided skill already uses that name.
-`claude/skills/` holds the Claude-only skills, which pi does not get: `create-pr` (local review, then a ready PR, then the cubic loop). `bootstrap.sh` copies them to `~/.claude/skills/`, and `backup.sh` copies them back.
 `bootstrap.sh` also installs the Archify skills (`archify`, `archify-pr`) with the `skills` CLI when they are missing. The `walkthrough-reviewer` HTML format draws its diagrams with them.
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
-`claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: a ready (non-draft) `gh pr create` needs the self-review marker that the `create-pr` skill's `mark-reviewed.sh` writes for the local HEAD, and `gh pr ready` needs it for the PR head. So the Neovim review, `/simplify` and `/code-review` run locally before a PR is ready, and the PR opens ready with the review evidence in its body.
+`claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: a ready (non-draft) `gh pr create` needs the self-review marker that the `felix:create-pr` skill's `mark-reviewed.sh` writes for the local HEAD, and `gh pr ready` needs it for the PR head. So the Neovim review, `/simplify` and `/work:code-review` run locally before a PR is ready, and the PR opens ready with the review evidence in its body.
 Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.
 `claude/statusline-command.sh` is the status line: folder and git branch (`*` when dirty), model, context used, and 5h/7d rate limits. It needs `jq`.
 Register it in `~/.claude/settings.json` with `"statusLine": {"type": "command", "command": "bash ~/.claude/statusline-command.sh"}`.
@@ -35,7 +49,7 @@ Its model choices live in `claude/rules/pstack-models.md`, which `bootstrap.sh` 
 `bootstrap.sh` registers the [Hex](https://github.com/anomalyco/hex) MCP server (`hex mcp`) in the user scope when `hex` is installed and the server is missing. It serves the meetings Hex recorded on this machine, read-only.
 `bootstrap.sh` also registers the [mcpvault](https://github.com/bitbonsai/mcpvault) Obsidian MCP server (`obsidian`, pinned to 0.19.1, run with `npx`) on `~/Documents/Felix Obsidian Vault` when the vault exists and the server is missing.
 It reads and writes the vault folder directly, so Obsidian need not run and no plugin is needed. To upgrade, change the version in `bootstrap.sh`, then run `claude mcp remove obsidian -s user` and the bootstrap again.
-`backup.sh` copies `CLAUDE.md`, the status line script and the tracked agents, hooks and rules back from `~/.claude`. Edit shared skills under `~/.pi/agent/skills`, not `~/.claude/skills`, or the next backup drops your changes. Edit Claude-only skills under `~/.claude/skills`.
+`backup.sh` copies `CLAUDE.md`, the status line script and the tracked agents, hooks and rules back from `~/.claude`. It does not touch skills.
 
 ## Rex and agent reviews
 
@@ -44,7 +58,7 @@ It also adds **Toggle prwatch Overlay** on `ctrl+cmd+p`, which runs `~/go/bin/pr
 Press the key again to minimize the pane while prwatch keeps running, and once more to bring it back. Quitting prwatch closes the pane.
 prwatch runs once per machine, so there is one overlay: pressing the key in another tab or session closes it there and starts prwatch again in the current tab.
 
-Agents work in worktree branches and merge only after you review them (`review-gate` skill):
+Agents work in worktree branches and merge only after you review them (`felix:review-gate` skill):
 
 1. The agent commits, records the review context in the branch's git config (`reviewBase`, `reviewAgent`), and runs `bin/review-open`.
    You can also run the Rex action yourself; it asks which agent worktree when there are several.

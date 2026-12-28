@@ -16,7 +16,12 @@
     "../../../../opt/homebrew/lib/node_modules/confluence-cli",
     "../../git/github.com/fwiedmann/skill-doc-workflow",
     "npm:pi-herdr-agents",
-    "npm:@dietrichgebert/ponytail"
+    "npm:@dietrichgebert/ponytail",
+    "../../git/github.com/fwiedmann/dotfiles/agent-skills",
+    {
+      "source": "git:github.com/mattpocock/skills",
+      "skills": ["skills/engineering/**", "skills/productivity/**"]
+    }
   ],
   "showHardwareCursor": true,
   "terminal": {

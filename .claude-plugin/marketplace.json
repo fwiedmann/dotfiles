@@ -1,0 +1,12 @@
+{
+  "name": "dotfiles",
+  "description": "Felix's own agent skills, loaded in place from this checkout.",
+  "owner": { "name": "Felix Wiedmann" },
+  "plugins": [
+    {
+      "name": "felix",
+      "source": "./agent-skills",
+      "description": "Felix's own agent skills: review gate, PR flow, permission review and writing helpers."
+    }
+  ]
+}
