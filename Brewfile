@@ -1,13 +1,11 @@
 tap "anomalyco/tap"
 
 # CLI
-brew "agent-browser"
 brew "azure-cli"
 brew "cmake"
 brew "cmctl"
 brew "docker-compose"
 brew "fzf"
-brew "glab"
 brew "golangci-lint"
 brew "helm"
 brew "influxdb-cli"
