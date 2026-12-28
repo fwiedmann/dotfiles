@@ -95,9 +95,9 @@ git push -u origin "$(git branch --show-current)"
 ${CLAUDE_SKILL_DIR}/scripts/mark-reviewed.sh <owner/repo>
 ```
 
-The user's "Review approved" line plus the READY verdict on this head are the approval for this
-push and for step 6 (see the Git workflow in `~/.claude/CLAUDE.md`). A change that skipped step 3
-needs the user's approval before the push.
+Pushing this branch needs no approval (see the push rule in `~/.claude/CLAUDE.md`). The user's
+"Review approved" line plus the READY verdict on this head are the approval for step 6. A change
+that skipped step 3 needs the user's approval before step 6.
 
 `mark-reviewed.sh` without a PR number marks the local HEAD; it fails when the HEAD is not pushed to
 its upstream. The marker is per commit: a commit after the review needs a new `/work:code-review` pass,

@@ -1,6 +1,6 @@
 ---
 name: permission-review
-description: Review planned work and obtain scoped user approval before remote writes, administrative commands, application installs or removals, deleting untracked files outside a Git repo, or force pushes.
+description: Review planned work and obtain scoped user approval before remote writes (pushes only to a default or protected branch), administrative commands, application installs or removals, deleting untracked files outside a Git repo, or force pushes.
 ---
 
 # Permission review
