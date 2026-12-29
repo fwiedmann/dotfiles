@@ -3,6 +3,6 @@
   "private": true,
   "keywords": ["pi-package"],
   "pi": {
-    "skills": ["skills", "!skills/create-pr"]
+    "skills": ["skills"]
   }
 }

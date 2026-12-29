@@ -6,7 +6,7 @@
     {
       "name": "felix",
       "source": "./agent-skills",
-      "description": "Felix's own agent skills: review gate, PR flow, permission review and writing helpers."
+      "description": "Felix's own agent skills: review gate, permission review and writing helpers."
     }
   ]
 }

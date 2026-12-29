@@ -11,10 +11,10 @@ pass the `felix:review-gate` skill: the user reviews the branch, and you merge o
 "Review approved for <branch>". Then merge that branch into the branch checked out in the
 original checkout, remove the dedicated worktree and delete the branch. Do not push after that merge. If the
 merge cannot complete safely, leave the worktree intact and ask the user how to proceed.
-Exception: when the task ends in a pull request, follow the `felix:create-pr` skill instead of the
-merge. The approval then means "ready for code review": run `/work:code-review` locally, push the
-worktree branch and open a ready (not draft) PR from it with the review evidence in its body.
-My "Review approved" line plus a READY `/work:code-review` verdict on the same head approve
+Exception: when the task ends in a pull request, follow the `/adaptive:pr` skill instead of the
+merge. It runs `/adaptive:review` before my Neovim review. My approval then means "open the pull
+request": push the worktree branch and open a ready (not draft) PR from it with the review evidence
+in its body. My "Review approved" line plus a finished `/adaptive:review` of the same head approve
 `gh pr create` for that branch. A task that skipped the Neovim review as trivial still needs my
 approval before `gh pr create`. Other remote writes follow the rules below.
 

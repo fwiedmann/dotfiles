@@ -26,13 +26,13 @@ Own skills live once, in `agent-skills/skills/`. Claude Code and pi read that fo
 
 | Skills | Claude Code | pi |
 |---|---|---|
-| Own | plugin `felix@dotfiles`, `/felix:<skill>` | package `agent-skills/`, `/skill:<skill>`, without `create-pr` |
+| Own | plugin `felix@dotfiles`, `/felix:<skill>` | package `agent-skills/`, `/skill:<skill>` |
 | [Matt Pocock's](https://github.com/mattpocock/skills) | plugin `mattpocock-skills@claude-plugins-official`, `/mattpocock-skills:<skill>` | git package in `pi/agent/settings.json`, `/skill:<skill>` |
 | Work | plugin `work` in `~/.claude/skills/work/`, `/work:<skill>` | none |
 
 This repo is public. Keep work skills in `~/.claude/skills/work/`, never in `agent-skills/`.
 `.claude-plugin/marketplace.json` makes this checkout a Claude Code marketplace. `bootstrap.sh` adds it and installs both plugins. If you move the checkout, add the marketplace again from the new path.
-`create-pr` and `claude/hooks/pr-draft-gate.sh` use `/work:code-review`, so they need the `work` plugin.
+Pull requests go through `/adaptive:pr`, from the `adaptive` plugin in a private repo that is linked as `~/.claude/skills/adaptive`. `claude/CLAUDE.md`, `review-gate` and `claude/hooks/pr-draft-gate.sh` rely on it.
 Do not copy a skill of the same name into `~/.claude/skills/`: it shows up a second time, without the prefix.
 Update Matt's skills with `claude plugin update mattpocock-skills@claude-plugins-official` and `pi update --extensions`.
 
@@ -40,7 +40,7 @@ Update Matt's skills with `claude plugin update mattpocock-skills@claude-plugins
 
 `bootstrap.sh` also installs the Archify skills (`archify`, `archify-pr`) with the `skills` CLI when they are missing. The `walkthrough-reviewer` HTML format draws its diagrams with them.
 `claude/CLAUDE.md` is the pi `AGENTS.md` with Claude tool names, and `claude/agents/` holds subagents in Claude's format.
-`claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: a ready (non-draft) `gh pr create` needs the self-review marker that the `felix:create-pr` skill's `mark-reviewed.sh` writes for the local HEAD, and `gh pr ready` needs it for the PR head. So the Neovim review, `/simplify` and `/work:code-review` run locally before a PR is ready, and the PR opens ready with the review evidence in its body.
+`claude/hooks/pr-draft-gate.sh` is a PreToolUse hook: a ready (non-draft) `gh pr create` needs the review marker that `/adaptive:pr` writes for the local HEAD, and `gh pr ready` needs it for the PR head. So `/adaptive:review` and the Neovim review run locally before a PR is ready, and the PR opens ready with the review evidence in its body.
 Register it in `~/.claude/settings.json` (not tracked) under `hooks.PreToolUse` with matcher `Bash` and command `bash "$HOME/.claude/hooks/pr-draft-gate.sh"`.
 `claude/hooks/push-gate.py` is a PreToolUse hook that asks before a `git push` to the default branch or to a branch where GitHub restricts direct pushes, and when it cannot tell where the push goes. It needs `gh`. It does not see a push inside a script, an alias, `bash -c` or `eval`. Tests: `python3 claude/tests/push_gate_test.py`.
 Register it the same way with command `python3 -I "$HOME/.claude/hooks/push-gate.py"`.
