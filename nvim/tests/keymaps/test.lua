@@ -156,5 +156,52 @@ check("Space b stays Buffers in the diff", buf_map(view.modified.bufnr, "n", "<l
 check("explorer shows the folder tree", require("codediff.config").options.explorer.view_mode == "tree")
 check("explorer is 50 columns wide", vim.api.nvim_win_get_width(view.explorer.winid) == 50, vim.api.nvim_win_get_width(view.explorer.winid))
 
+-- Space n toggles codediff's sidebar, not nvim-tree
+local function type_keys(keys)
+  vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+  vim.wait(300)
+end
+local function sidebar_open()
+  return #vim.fn.win_findbuf(view.explorer.bufnr) > 0
+end
+local function tree_open()
+  return require("nvim-tree.api").tree.is_visible()
+end
+vim.api.nvim_set_current_win(view.modified.winid)
+type_keys("<Space>n")
+check("Space n hides the sidebar", not sidebar_open() and not tree_open())
+type_keys("<Space>n")
+check("Space n shows the sidebar again", sidebar_open() and not tree_open())
+type_keys("<Space>e")
+check("Space e focuses the sidebar", vim.api.nvim_get_current_buf() == view.explorer.bufnr)
+type_keys("<Space>n")
+check("Space n hides the sidebar from inside it", not sidebar_open())
+type_keys("<Space>n")
+
+-- wrap survives entering panes, re-rendering and the layout toggle
+local function wrapped()
+  local v = require("codediff").get_session()
+  for _, win in pairs({ v.original.winid, v.modified.winid }) do
+    if vim.api.nvim_win_is_valid(win) and not vim.wo[win].wrap then
+      return false
+    end
+  end
+  return true
+end
+check("side by side wraps", wrapped())
+for _, side in ipairs({ "original", "modified" }) do
+  vim.api.nvim_set_current_win(require("codediff").get_session()[side].winid)
+  vim.wait(100)
+  check("still wraps after entering the " .. side .. " pane", wrapped())
+end
+type_keys("t")
+vim.wait(500)
+check("inline layout wraps", require("codediff").get_session().layout == "inline" and wrapped())
+type_keys("t")
+vim.wait(500)
+check("side by side wraps after toggling back", require("codediff").get_session().layout == "side-by-side" and wrapped())
+local explorer_win = vim.fn.win_findbuf(view.explorer.bufnr)[1]
+check("the sidebar itself does not wrap", explorer_win and not vim.wo[explorer_win].wrap)
+
 vim.fn.writefile(results, vim.env.RESULTS)
 vim.cmd("qa!")

@@ -7,7 +7,7 @@ local ok, agent_review = pcall(require, "agent_review")
 
 -- The only codediff.setup() call in this configuration. The explorer shows a folder tree, and its
 -- file and folder rows get agent-review's viewed mark. Keys that discard changes are off (a review must never drop the agent's work), the
--- explorer toggles move off Space b (Buffers), and Tab / Shift-Tab browse the changed files.
+-- explorer keys move off Space b (Buffers), and Tab / Shift-Tab browse the changed files.
 require("codediff").setup({
   explorer = {
     width = 50, -- room for the review progress in the winbar
@@ -16,7 +16,7 @@ require("codediff").setup({
   },
   keymaps = {
     view = {
-      toggle_explorer = "<leader>E",
+      toggle_explorer = "<leader>n", -- the file tree key (navigation.lua), here for the diff's own tree
       focus_explorer = "<leader>e",
       discard_hunk = false,
       -- Only in codediff tabs; replaces ]f / [f. Tab elsewhere is unchanged (Ctrl-I jumps forward).
@@ -25,6 +25,43 @@ require("codediff").setup({
     },
     explorer = { restore = false },
   },
+})
+
+-- Wrap long lines in the diff panes. codediff has no option for this: it turns wrap off when it renders
+-- and each time a pane is entered, so turn it back on after its handlers ran. Side by side, a changed
+-- line that wraps to a different height shifts the rows below it until the next scroll. Merge conflict
+-- views keep codediff's setting.
+local function wrap_diff_panes(tabpage)
+  local view = vim.api.nvim_tabpage_is_valid(tabpage) and require("codediff").get_session(tabpage)
+  if not view or view.result then
+    return
+  end
+  for _, win in pairs({ view.original.winid, view.modified.winid }) do
+    if vim.api.nvim_win_is_valid(win) and not vim.wo[win].wrap then
+      vim.wo[win][0].wrap = true
+    end
+  end
+end
+
+local wrap_group = vim.api.nvim_create_augroup("diff_wrap", { clear = true })
+vim.api.nvim_create_autocmd("User", {
+  group = wrap_group,
+  pattern = { "CodeDiffOpen", "CodeDiffRender" },
+  callback = function(event)
+    local tabpage = event.data.tabpage
+    vim.schedule(function()
+      wrap_diff_panes(tabpage)
+    end)
+  end,
+})
+vim.api.nvim_create_autocmd({ "BufWinEnter", "BufEnter", "WinEnter", "FileType" }, {
+  group = wrap_group,
+  callback = function()
+    local tabpage = vim.api.nvim_get_current_tabpage()
+    vim.schedule(function()
+      wrap_diff_panes(tabpage)
+    end)
+  end,
 })
 
 if not ok then

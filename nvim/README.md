@@ -80,12 +80,16 @@ are mapped, so which-key shows no LSP actions there.
 | `g?` | All codediff keys of this buffer |
 | `Tab` / `Shift-Tab` | Next / previous changed file (wraps around; also in the explorer) |
 | `]c` / `[c` | Next / previous change |
-| `Space e` / `Space E` | Focus / toggle the file explorer (moved off `Space b`, which stays Buffers) |
+| `Space n` / `Space e` | Toggle / focus the file sidebar (`Space n` is the file tree key everywhere else) |
 | `i` (explorer) | Folder tree or flat list (the tree is the default) |
 | `R` (explorer) | Refresh the file list |
 | `t` / `gc` | Side-by-side or inline layout / fold unchanged lines |
 | `Space hs` / `Space hu`, `-` | Stage / unstage the hunk, stage the file |
 | `q` | Close the diff tab |
+
+Long lines wrap in both layouts. Side by side, a changed line that wraps to a different height on each
+side shifts the rows below it. In the inline layout, deleted lines are virtual text, which Neovim
+cuts off instead of wrapping.
 
 Keys that discard changes (`Space hr`, `X` in the explorer) are off: a review never drops the
 agent's work.
@@ -116,7 +120,8 @@ message with its SHA, and the automatic quit. Nothing reaches Rex or a real bran
 
 `tests/keymaps/run.sh` checks the keys above headless with fake language servers: capability
 gating, one registration per key when two servers attach, typed keys reaching Telescope, no LSP
-keys in plain or historical codediff buffers, codediff's `g?`, and the discard keys being off.
+keys in plain or historical codediff buffers, codediff's `g?`, the discard keys being off,
+the sidebar toggle, and wrapped diff panes.
 
 ## Maintenance
 
