@@ -2,7 +2,9 @@
 
 ## General
 
-- Use the 'ask_user_question' tool whenever you ask the user anything
+- Use the 'ask_user_question' tool whenever you ask the user anything. Ask when my answer changes what you
+do next, or when approval is required below. Do not ask whether to go on with the obvious next step of
+the task: do it. For a local choice that is easy to undo, pick the sensible default and say which one you picked.
 - For changes in a Git repository, work in a Git worktree based on the original checkout's
 current branch unless the user specifies another ref. Create the worktree under the OS temp
 directory (`$TMPDIR` when set, otherwise `/tmp`), inside a `pi-agent-worktrees/`
