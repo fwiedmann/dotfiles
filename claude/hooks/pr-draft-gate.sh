@@ -2,15 +2,15 @@
 # Claude Code PreToolUse hook (Bash) enforcing /adaptive:pr: a PR becomes ready only after the
 # local /adaptive:review of its head commit.
 #   - A ready `gh pr create` (no --draft / -d) needs the review marker that the `mark` command of
-#     /adaptive:pr writes for the local HEAD: ${PR_SELF_REVIEW_DIR:-~/.claude/pr-self-review}/<owner>-<repo>-<sha>.
+#     /adaptive:pr writes for the commit: ${PR_SELF_REVIEW_DIR:-~/.claude/pr-self-review}/<owner>-<repo>-<sha>.
 #   - `gh pr ready` needs the same marker for the PR's current head commit.
 # Reads the hook JSON on stdin. Denies with a reason on stdout; prints nothing to allow.
+# shell_commands.py, next to this file, finds the commands and the folder they run in.
 set -euo pipefail
 
 PR_SELF_REVIEW_DIR="${PR_SELF_REVIEW_DIR:-$HOME/.claude/pr-self-review}"
-# Where a command starts: line start, or after ; & | ( or $(. A heuristic: quoted text after one of
-# those still matches.
-CMD_START='(^|[;&|(]|\$\()[[:space:]]*'
+HOOKS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+FROM_WORKTREE="cd /full/path/of/the/worktree && gh pr create ..."
 
 # deny <reason>: block the tool call and tell the agent why.
 deny() {
@@ -19,55 +19,54 @@ deny() {
 	exit 0
 }
 
-# gh_pr_args <command> <subcommand>: print the arguments after `gh pr <subcommand>`, up to the next
-# shell operator.
-gh_pr_args() {
-	local command="$1" subcommand="$2"
-	grep -oE "${CMD_START}gh +pr +$subcommand([^;&|)]*)" <<<"$command" | head -n 1 |
-		sed -E "s/^.*gh +pr +$subcommand//"
+# option <args json> <long> <short>: the value of an option (--repo x, --repo=x, -R x), or nothing.
+option() {
+	jq -r --arg long "$2" --arg short "$3" '
+		. as $args | first(range(length) as $i | ($args[$i] // "")
+			| if . == $long or . == $short then $args[$i + 1] // empty
+			  elif startswith($long + "=") then ltrimstr($long + "=") else empty end) // empty' <<<"$1"
 }
 
-# command_dir <command> <cwd>: the directory a leading `cd <dir> &&` moves to, else <cwd>.
-command_dir() {
-	local dir
-	dir=$(grep -oE "${CMD_START}cd +[^;&|]+&&" <<<"$1" | tail -n 1 | sed -E 's/^.*cd +//; s/ *&&$//' || true)
-	dir=${dir#\"}; dir=${dir%\"}; dir=${dir#\'}; dir=${dir%\'}
-	dir=${dir/#\~/$HOME}
-	[[ -n "$dir" && "$dir" != /* ]] && dir="$2/$dir"
-	echo "${dir:-$2}"
+# has_flag <args json> <flags regex>: whether one of the flags is set, also as --flag=value.
+has_flag() {
+	jq -e --arg flags "^($2)(=|$)" 'any(.[]; . != null and test($flags))' <<<"$1" >/dev/null
 }
 
 check_create() {
-	local command="$1" args="$2" cwd="$3"
-	local repo head key
+	local args="$1" dir="$2"
+	local repo branch ref=HEAD head key
 
-	grep -qE '(^|[[:space:]])(--draft|-d)([[:space:]]|=|$)' <<<"$args" && return 0
+	has_flag "$args" '--draft|-d' && return 0
 
-	cwd=$(command_dir "$command" "$cwd")
-	repo=$(grep -oE '(-R|--repo)[ =]+[^ ]+' <<<"$args" | sed -E 's/^(-R|--repo)[ =]+//' | head -n 1 || true)
+	[[ -d "$dir" ]] ||
+		deny "pr-draft-gate cannot tell which folder this runs in. Nothing ran. Run it as its own command with the path written out: $FROM_WORKTREE"
+	repo=$(option "$args" --repo -R)
 	if [[ -z "$repo" ]]; then
-		repo=$(cd "$cwd" && gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null) ||
+		repo=$(cd "$dir" && gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null) ||
 			deny "pr-draft-gate could not resolve the repo to check the review marker. Pass -R <owner/repo>, or run from the branch checkout."
 	fi
-	head=$(git -C "$cwd" rev-parse HEAD 2>/dev/null) ||
-		deny "pr-draft-gate could not read the local HEAD in $cwd. Run it from the branch checkout (cd <worktree> && ...)."
+	# --head names the branch of the PR, also when the command runs in another checkout of the repo.
+	branch=$(option "$args" --head -H)
+	[[ -z "$branch" ]] || ref="refs/heads/${branch#*:}"
+	head=$(git -C "$dir" rev-parse --verify --quiet "$ref" 2>/dev/null) ||
+		deny "pr-draft-gate could not read the commit of $ref in $dir. Run it from the branch checkout: $FROM_WORKTREE"
 	key=$(tr '[:upper:]' '[:lower:]' <<<"${repo/\//-}")
 
 	if [[ ! -e "$PR_SELF_REVIEW_DIR/$key-$head" ]]; then
-		deny "Local HEAD ${head:0:12} of $repo has no review marker. Follow /adaptive:pr: run /adaptive:review, get the user's Neovim review, push, run its mark command for $repo, then open the PR without --draft."
+		deny "Commit ${head:0:12} of $repo ($ref in $dir) has no review marker. If that is not the commit of this PR, run it from the worktree: $FROM_WORKTREE. Otherwise follow /adaptive:pr: run /adaptive:review, get the user's Neovim review, push, run its mark command for $repo as a command of its own, then open the PR without --draft."
 	fi
 }
 
 check_ready() {
-	local command="$1" args="$2" cwd="$3"
+	local args="$1" dir="$2"
 	local repo number pr key head
 
-	grep -qE '(^|[[:space:]])--undo([[:space:]]|$)' <<<"$args" && return 0
+	has_flag "$args" '--undo' && return 0
 
-	repo=$(grep -oE '(-R|--repo)[ =]+[^ ]+' <<<"$args" | sed -E 's/^(-R|--repo)[ =]+//' | head -n 1 || true)
-	number=$(grep -oE '(^|[[:space:]])[0-9]+([[:space:]]|$)' <<<"$args" | tr -d '[:space:]' | head -n 1 || true)
+	repo=$(option "$args" --repo -R)
+	number=$(jq -r 'first(.[] | select(. != null and test("^[0-9]+$"))) // empty' <<<"$args")
 
-	pr=$(cd "$cwd" && gh pr view ${number:+"$number"} ${repo:+-R "$repo"} \
+	pr=$(cd "${dir:-/}" && gh pr view ${number:+"$number"} ${repo:+-R "$repo"} \
 		--json headRefOid,url --jq '[.headRefOid, .url] | @tsv' 2>/dev/null) ||
 		deny "pr-draft-gate could not look up the PR to check its review marker. Pass the PR number and -R <owner/repo>, or run from the PR branch."
 	head=${pr%%$'\t'*}
@@ -83,18 +82,18 @@ check_ready() {
 }
 
 main() {
-	local input command cwd
+	local input subcommand calls call
 	input=$(cat)
-	command=$(jq -r '.tool_input.command // ""' <<<"$input")
-	cwd=$(jq -r '.cwd // empty' <<<"$input")
-	cwd=${cwd:-$PWD}
 
-	if grep -qE "${CMD_START}gh +pr +create" <<<"$command"; then
-		check_create "$command" "$(gh_pr_args "$command" create)" "$cwd"
-	fi
-	if grep -qE "${CMD_START}gh +pr +ready" <<<"$command"; then
-		check_ready "$command" "$(gh_pr_args "$command" ready)" "$cwd"
-	fi
+	for subcommand in create ready; do
+		# A cheap test first, because this hook sees every Bash call.
+		[[ "$input" =~ gh\ +pr\ +$subcommand ]] || continue
+		calls=$(python3 -I "$HOOKS_DIR/shell_commands.py" "$subcommand" <<<"$input" 2>/dev/null) ||
+			deny "pr-draft-gate could not read this command. Nothing ran. Run gh pr $subcommand as its own command. If this only contains that text, write the text with the Write tool."
+		while IFS= read -r call; do
+			[[ -z "$call" ]] || "check_$subcommand" "$(jq -c .args <<<"$call")" "$(jq -r '.dir // ""' <<<"$call")"
+		done <<<"$calls"
+	done
 }
 
 main

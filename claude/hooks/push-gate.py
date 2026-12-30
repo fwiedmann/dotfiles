@@ -5,36 +5,36 @@ Guarded means that GitHub restricts direct pushes to it: classic branch protecti
 requires a pull request, status checks or a merge queue. A ruleset that only wants signed commits does
 not count, because it covers every branch of an organization.
 
-Reads the hook JSON on stdin. Prints an "ask" decision when the push needs the user's approval or when
-its target is unclear; prints nothing otherwise. A safety net, not a sandbox: it does not see a push
-inside a script, an alias, `bash -c` or `eval`.
+Reads the hook JSON on stdin and prints a decision, or nothing when the push is fine:
+  - "ask" when the push needs the user's approval, or when it is not known if the branch is guarded.
+  - "deny" when the command does not show where the push goes. The agent can fix that by writing the
+    push out, so it is not a question for the user.
+A safety net, not a sandbox: it does not see a push inside a script, an alias, `bash -c` or `eval`.
 """
 
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 from urllib.parse import quote
 
+sys.dont_write_bytecode = True  # no __pycache__ next to the hooks
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # python3 -I leaves this folder out
+from shell_commands import commands_in  # noqa: E402
+
 DEFAULT_NAMES = {"main", "master"}
 GUARD_RULES = {"pull_request", "required_status_checks", "merge_queue", "required_deployments", "update"}
-PREFIX_WORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time", "command", "env", "exec", "nohup"}
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
 PUSH_VALUE_OPTIONS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
-CURRENT_BRANCH = re.compile(
-    r"\$\(\s*git (?:branch --show-current|rev-parse --abbrev-ref HEAD|symbolic-ref --short HEAD)\s*\)"
-)
-HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)??[ \t]*\2(?=\n|\)|$)", re.S)
-ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=(.*)$", re.S)
-VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)(%/|:-[^${}]*)?\})")
-SEPARATORS = ";&|()\n"
-REDIRECTS = "<>"
 
 
 class Unclear(Exception):
-    """The push target cannot be worked out from the command."""
+    """The command does not show where the push goes."""
+
+
+class Unknown(Exception):
+    """The target is clear, but not whether it is guarded."""
 
 
 def run(args, cwd=None, timeout=6):
@@ -44,49 +44,6 @@ def run(args, cwd=None, timeout=6):
         return done.returncode, done.stdout.strip(), done.stderr.strip()
     except (OSError, subprocess.TimeoutExpired) as error:
         return 1, "", str(error)
-
-
-def split_commands(text):
-    """Split shell text into simple commands, each a list of words. Raises ValueError on bad quoting."""
-    text = HEREDOC.sub(r"\3", text.replace("\\\n", " "))
-    text = re.sub(r"(?m)^[ \t]*#.*$", "", text)
-    text = CURRENT_BRANCH.sub("HEAD", text)
-    lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS + REDIRECTS)
-    lexer.whitespace, lexer.commenters, lexer.whitespace_split = " \t\r", "", True
-    commands, words, redirected = [], [], False
-    for token in lexer:
-        operator = bool(token) and all(char in SEPARATORS + REDIRECTS for char in token)
-        if redirected and not operator:
-            redirected = False  # the file or descriptor of a redirect is not an argument
-        elif operator and set(token) & set(REDIRECTS) and "(" not in token:
-            redirected = True
-            if words and words[-1].isdigit():
-                words.pop()  # the 2 of 2>&1
-        elif operator:
-            redirected = False
-            commands.append(words)
-            words = []
-        else:
-            words.append(token)
-    commands.append(words)
-    return [words for words in commands if words]
-
-
-def expand(word, variables):
-    """Expand simple variables and a leading ~. Returns None when the value is not known."""
-    def value(match):
-        name, modifier = match[1] or match[2], match[3] or ""
-        if modifier.startswith(":-"):
-            return variables.get(name) or modifier[2:]
-        return variables[name].removesuffix("/") if modifier else variables[name]
-
-    try:
-        word = VARIABLE.sub(value, word)
-    except KeyError:
-        return None
-    if "$" in word or "`" in word:
-        return None
-    return os.path.expanduser(word)
 
 
 class Repo:
@@ -120,9 +77,16 @@ class Repo:
         named = self.git("for-each-ref", "--format=%(push:remotename)", f"refs/heads/{name}") if name else ""
         return named or "origin"
 
+    def url(self, remote):
+        return remote if re.search(r"[:/]", remote) else self.git("remote", "get-url", "--push", remote)
+
+    def is_local(self, remote):
+        """Whether the remote is a folder on this machine, as in a throwaway test repo."""
+        return self.url(remote).startswith(("/", "./", "../", "file://"))
+
     def slug(self, remote):
         """<owner>/<repo> of a GitHub remote (name or URL), or an empty string."""
-        url = remote if re.search(r"[:/]", remote) else self.git("remote", "get-url", "--push", remote)
+        url = self.url(remote)
         match = re.search(r"github\.com[^:/]*(?::\d+)?[:/]([^/]+/[^/]+?)(?:\.git)?/?$", url)
         return match[1] if match else ""
 
@@ -137,16 +101,18 @@ def github(path, query):
         return out
     if "Branch not found" in error:
         return None
-    raise Unclear("GitHub did not say whether the branch is protected")
+    raise Unknown("GitHub did not say whether the branch is protected")
 
 
 def guard_reason(repo, remote, branch):
     """Why a push to this branch needs approval, or an empty string."""
+    if repo.is_local(remote):
+        return ""
     if branch in DEFAULT_NAMES or branch == repo.default_branch(remote):
         return f"`{branch}` is the default branch"
     slug = repo.slug(remote)
     if not slug:
-        raise Unclear(f"the remote `{remote}` is not a GitHub repository, so its branch protection is not known")
+        raise Unknown(f"the remote `{remote}` is not a GitHub repository, so its branch protection is not known")
     if branch == github(f"repos/{slug}", ".default_branch"):
         return f"`{branch}` is the default branch of {slug}"
     ref = quote(branch, safe="")
@@ -214,56 +180,77 @@ def checkout_branch(repo, subcommand, args):
     return None
 
 
+def new_worktree(repo, args):
+    """(folder, branch) that `git worktree add` creates, or None when that is not clear."""
+    if None in args or args[:1] != ["add"]:
+        return None
+    branch, positional, words = "", [], iter(args[1:])
+    for word in words:
+        if word in {"-b", "-B"}:
+            branch = next(words, "")
+        elif word == "--reason":
+            next(words, "")
+        elif not word.startswith("-"):
+            positional.append(word)
+    if not positional:
+        return None
+    if not branch and len(positional) > 1 and not repo.has_branch(positional[1]):
+        return None  # a commit without a branch
+    named = positional[1] if len(positional) > 1 else os.path.basename(positional[0].rstrip("/"))
+    return os.path.join(repo.path, positional[0]), branch or named
+
+
 def check(command, cwd):
     """Walk through the command and return the first reason to ask, or an empty string."""
-    variables, path, branches = dict(os.environ), cwd, {}
-    try:
-        commands = split_commands(command)
-    except ValueError as error:
-        raise Unclear("the command could not be parsed") from error
+    repos = {}  # folder -> Repo, where an earlier part of the command changes the branch or adds a worktree
 
-    for words in commands:
-        while words and (words[0] in PREFIX_WORDS or ASSIGNMENT.match(words[0])):
-            assigned = ASSIGNMENT.match(words[0])
-            if assigned:
-                value = expand(assigned[2], variables)
-                variables.pop(assigned[1], None)
-                if value is not None:
-                    variables[assigned[1]] = value
-            words = words[1:]
-        if not words:
+    for where, name, args in commands_in(command, cwd):
+        if name != "git":
             continue
-        name, args = words[0], [expand(word, variables) for word in words[1:]]
-        if name == "cd":
-            target = args[0] if args else os.path.expanduser("~")
-            path = os.path.join(path, target) if path and target else target if target and os.path.isabs(target) else None
-        if name.rsplit("/", 1)[-1] != "git":
-            continue
-
-        where = path
         while args and args[0] is not None and args[0].startswith("-"):
             option, args = args[0], args[1:]
             if option in GIT_VALUE_OPTIONS:
                 if option == "-C":
                     where = os.path.join(where or "", args[0]) if args and args[0] else None
                 args = args[1:]
-        if not args or args[0] not in {"push", "checkout", "switch"}:
+        if not args or args[0] not in {"push", "checkout", "switch", "worktree"}:
             continue
         subcommand, args = args[0], args[1:]
-        if subcommand != "push":
-            if where and None not in args:
-                moved = checkout_branch(Repo(where), subcommand, args)
-                if moved:
-                    branches[os.path.realpath(where)] = moved
-            continue
-        if None in args:
-            raise Unclear("it uses a variable or a command whose value is not known")
-        if not where or not os.path.isdir(where):
-            raise Unclear("the directory it runs in is not known")
-        reason = push_reason(Repo(where, branches.get(os.path.realpath(where))), args)
-        if reason:
-            return reason
+        folder = os.path.realpath(where) if where else ""
+        repo = repos.get(folder) or (Repo(folder) if os.path.isdir(folder) else None)
+        if subcommand == "push":
+            if None in args:
+                raise Unclear("it uses a variable or a command whose value is not known")
+            if not repo:
+                raise Unclear("the folder it runs in is not known, or does not exist yet")
+            reason = push_reason(repo, args)
+            if reason:
+                return reason
+        elif repo and subcommand == "worktree":
+            created = new_worktree(repo, args)
+            if created:
+                repos[os.path.realpath(created[0])] = Repo(repo.path, created[1])
+        elif repo and None not in args:
+            moved = checkout_branch(repo, subcommand, args)
+            if moved:
+                repos[folder] = Repo(repo.path, moved)
     return ""
+
+
+def decide(command, cwd):
+    """The (decision, reason) for this command, or None when it may run."""
+    try:
+        reason = check(command, cwd)
+    except Unknown as unknown:
+        reason = f"push-gate cannot tell if the branch is protected: {unknown}"
+    except (Unclear, ValueError) as unclear:
+        return "deny", (
+            f"push-gate cannot tell where this git push goes: {unclear}. Nothing ran. Do not ask the user. Run "
+            "the steps before the push first, then the push as its own command with everything written out: "
+            "git -C /full/path/of/the/worktree push -u origin <branch>. If the command does not push and only "
+            "contains that text, write the text with the Write tool."
+        )
+    return ("ask", f"This git push needs your approval: {reason}.") if reason else None
 
 
 def main():
@@ -271,15 +258,12 @@ def main():
     command = (event.get("tool_input") or {}).get("command") or ""
     if not re.search(r"\bgit\b[\s\S]*\bpush\b", command):
         return
-    try:
-        reason = check(command, event.get("cwd") or os.getcwd())
-    except Unclear as unclear:
-        reason = f"push-gate cannot tell where it goes: {unclear}"
-    if reason:
+    decision = decide(command, event.get("cwd") or os.getcwd())
+    if decision:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": f"This git push needs your approval: {reason}.",
+            "permissionDecision": decision[0],
+            "permissionDecisionReason": decision[1],
         }}))
 
 

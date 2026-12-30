@@ -46,7 +46,7 @@ class PushGateTest(unittest.TestCase):
     def git(self, *args, cwd=None):
         subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, check=True)
 
-    def reason(self, command, cwd=None, **env):
+    def reason(self, command, cwd=None, decision="ask", **env):
         event = json.dumps({"tool_input": {"command": command}, "cwd": str(cwd or self.repo)})
         done = subprocess.run(["python3", "-I", str(HOOK)], input=event, capture_output=True, text=True,
                               env={**self.env, **env})
@@ -54,13 +54,17 @@ class PushGateTest(unittest.TestCase):
         if not done.stdout:
             return ""
         output = json.loads(done.stdout)["hookSpecificOutput"]
-        self.assertEqual(output["permissionDecision"], "ask")
+        self.assertEqual(output["permissionDecision"], decision, output)
         return output["permissionDecisionReason"]
 
     def asks(self, *commands, because="", **options):
         for command in commands:
             with self.subTest(command):
                 self.assertIn(because or "needs your approval", self.reason(command, **options))
+
+    def denies(self, *commands, **options):
+        """The agent has to write the push out. The user is not asked."""
+        self.asks(*commands, because="cannot tell where", decision="deny", **options)
 
     def allows(self, *commands, **options):
         for command in commands:
@@ -119,11 +123,40 @@ class PushGateTest(unittest.TestCase):
         self.asks(commit + "git push origin main 2>&1 | tail -1", "git push origin main > /dev/null",
                   "git push 2>/dev/null origin main", because="is the default branch")
 
-    def test_unclear_targets_ask(self):
-        self.asks('git push origin "$(cat branch)"', "git push origin $UNSET_NAME", 'cd "$(mktemp -d)" && git push',
-                  "cd /no/such/dir && git push", "git push 'origin", because="cannot tell")
+    def test_exported_folder(self):
+        self.allows(f'export W="{self.repo}" S=/tmp; cd $W; git push', f"export W={self.repo}\ngit -C $W push", cwd=self.other)
+        self.asks(f"export W={self.repo} B=main; cd $W; git push origin $B", because="is the default branch", cwd=self.other)
+
+    def test_subshell(self):
+        self.allows(f"( cd {self.other}; ls ); git push", f"(cd {self.repo}; git push)", "(cd /no/such/dir; ls); git push")
+        self.git("checkout", "-q", "main")
+        self.asks(f"(cd {self.other} && ls) && git push", 'OUT="$(git push origin main 2>&1)"; echo "$OUT"',
+                  because="is the default branch")
+
+    def test_worktree_made_in_the_same_command(self):
+        tree = self.other / "tree"
+        self.allows(f"git worktree add -q -b topic {tree} HEAD; cd {tree}; git push -u origin topic",
+                    f"git worktree add -q --no-track -b topic {tree} main && cd {tree} && git push",
+                    f"git worktree add {tree} && git -C {tree} push")
+        self.asks(f"git worktree add {tree} main && cd {tree} && git push", because="is the default branch")
+        self.denies(f"git worktree add --detach {tree} HEAD~0 && cd {tree} && git push")
+
+    def test_remote_on_this_machine(self):
+        self.git("init", "-q", "--bare", str(self.other / "o.git"))
+        self.git("remote", "set-url", "origin", str(self.other / "o.git"))
+        self.allows("git push origin main", "git push -qf origin feature:main", "git push ../elsewhere/o.git main")
+        self.asks("git push git@github.com:acme/shop.git main", because="is the default branch")
+
+    def test_unclear_command_goes_back_to_the_agent(self):
+        self.denies('git push origin "$(cat branch)"', "git push origin $UNSET_NAME", 'cd "$(mktemp -d)" && git push',
+                    "cd /no/such/dir && git push", "git push 'origin", "for r in a b; do cd $r && git push; done",
+                    "p() { cd /srv/$1 && git push; }; p shop")
+
+    def test_unknown_protection_asks(self):
         self.asks("git push origin feature", because="cannot tell", GH_DOWN="1")
         self.asks("git push https://gitlab.com/acme/shop.git feature", because="cannot tell")
+
+    def test_every_branch(self):
         self.asks("git push --all", "git push --mirror origin", "git push origin :", because="every")
 
     def test_not_a_push(self):
